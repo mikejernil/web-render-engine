@@ -13,15 +13,15 @@ import { useFrame } from '@react-three/fiber';
 import fragmentShader from '../../shaders/3dtextureslicing/fragment.glsl';
 import vertexShader from '../../shaders/3dtextureslicing/vertex.glsl';
 import { RenderFxProps } from '../../types';
-import { DIMENSION } from '../../utils/constants';
 import {MAX_SLICE_VERTICES } from '../../utils/constants';
 import { SliceVolume_ } from '../../utils/sliceVolume';
 
 let num_slices = 256;
 
-const Basic3DTextureFx = ({voxels,isClickDragging = false}: RenderFxProps) => {
+const Basic3DTextureFx = ({voxels,volumeDimensions,isClickDragging = false}: RenderFxProps) => {
     const meshRef = useRef<THREE.Mesh>(null);
     const cameraPosition = useMemo(() => new THREE.Vector3(), []);
+    const dims = volumeDimensions || { x: 256, y: 256, z: 256 };
 
     const vTextureSlices = useMemo(() => {
         const slices = new Array(512 * 12);
@@ -37,7 +37,7 @@ const Basic3DTextureFx = ({voxels,isClickDragging = false}: RenderFxProps) => {
 
 
     const texture = useMemo(() => {
-        const result = new THREE.Data3DTexture(voxels, DIMENSION, DIMENSION, DIMENSION);
+        const result = new THREE.Data3DTexture(voxels as BufferSource,dims.x,dims.y,dims.z);
         result.format = THREE.RedFormat;
         result.minFilter = THREE.LinearFilter;
         result.magFilter = THREE.LinearFilter;
