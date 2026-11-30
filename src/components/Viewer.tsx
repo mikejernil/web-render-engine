@@ -53,7 +53,6 @@ const Viewer: React.FC<ViewerProps> = ({
             activePointerId = event.pointerId;
             hasDragged = false;
             setIsClickDragging(false);
-            console.log('Pointer down on canvas:', event.pointerId);
         };
 
         const onPointerMove = (event: PointerEvent) =>
@@ -66,7 +65,6 @@ const Viewer: React.FC<ViewerProps> = ({
             {
                 hasDragged = true;
                 setIsClickDragging(true);
-                console.log('Canvas is being dragged:', event.pointerId);
             }
         };
 
@@ -76,7 +74,6 @@ const Viewer: React.FC<ViewerProps> = ({
             activePointerId = null;
             hasDragged = false;
             setIsClickDragging(false);
-            console.log('Canvas pointer released or canceled:', event.pointerId);
         };
 
         canvas.addEventListener('pointerdown', onPointerDown);

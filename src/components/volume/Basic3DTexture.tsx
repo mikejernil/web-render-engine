@@ -18,7 +18,7 @@ import { SliceVolume_ } from '../../utils/sliceVolume';
 
 let num_slices = 256;
 
-const Basic3DTextureFx = ({voxels,volumeDimensions,isClickDragging = false}: RenderFxProps) => {
+const Basic3DTextureFx = ({voxels,volumeSettings,volumeDimensions,isClickDragging = false}: RenderFxProps) => {
     const meshRef = useRef<THREE.Mesh>(null);
     const cameraPosition = useMemo(() => new THREE.Vector3(), []);
     const dims = volumeDimensions || { x: 256, y: 256, z: 256 };
@@ -49,6 +49,8 @@ const Basic3DTextureFx = ({voxels,volumeDimensions,isClickDragging = false}: Ren
     const uniforms = useMemo(
         () => ({
             uVolumeTexture: { value: null as THREE.Data3DTexture | null },
+            u_clipMin: { value: new THREE.Vector3(0, 0, 0) },
+            u_clipMax: { value: new THREE.Vector3(1, 1, 1) },
         }),
         [],
     );
@@ -91,6 +93,21 @@ const Basic3DTextureFx = ({voxels,volumeDimensions,isClickDragging = false}: Ren
 
         if (isClickDragging)
            SliceVolume_(num_slices, viewDirection, boundingBoxGeometry, vTextureSlices);
+
+        if (volumeSettings)
+        {
+            const { faces } = volumeSettings;
+            uniforms.u_clipMin.value.set(
+                (faces.xMinusSideFace + 1) * 0.5,
+                (faces.yMinusBottomFace + 1) * 0.5,
+                (faces.zMinusBackFace + 1) * 0.5,
+            );
+            uniforms.u_clipMax.value.set(
+                (faces.xPlusSideFace + 1) * 0.5,
+                (faces.yPlusTopFace + 1) * 0.5,
+                (faces.zPlusFrontFace + 1) * 0.5,
+            );
+        }
 
     });
 
