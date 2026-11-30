@@ -34,7 +34,7 @@ const Basic3DTextureFx = ({voxels,volumeSettings,volumeDimensions,isClickDraggin
     }, []);
 
     const viewDirection = useMemo(() => new THREE.Vector3(1.0, 1.0, 1.0), []);
-
+    const prevViewDirection = useMemo(() => new THREE.Vector3(), []);
 
     const texture = useMemo(() => {
         const result = new THREE.Data3DTexture(voxels as BufferSource,dims.x,dims.y,dims.z);
@@ -77,10 +77,10 @@ const Basic3DTextureFx = ({voxels,volumeSettings,volumeDimensions,isClickDraggin
     useEffect(() => {
         uniforms.uVolumeTexture.value = texture;
 
-        SliceVolume_(num_slices, viewDirection, boundingBoxGeometry, vTextureSlices);
-
-        return () => texture.dispose();
-        boundingBoxGeometry.dispose();
+        return () => {
+            texture.dispose();
+            boundingBoxGeometry.dispose();
+        };
     }, [texture, uniforms,boundingBoxGeometry]);
 
     useFrame(({ camera }) =>
@@ -92,8 +92,11 @@ const Basic3DTextureFx = ({voxels,volumeSettings,volumeDimensions,isClickDraggin
         camera.updateMatrix();
         viewDirection.copy(cameraPosition).normalize();
 
-        if (isClickDragging)
-           SliceVolume_(num_slices, viewDirection, boundingBoxGeometry, vTextureSlices);
+        if (viewDirection.distanceToSquared(prevViewDirection) > 1e-6)
+        {
+            prevViewDirection.copy(viewDirection);
+            SliceVolume_(num_slices, viewDirection, boundingBoxGeometry, vTextureSlices);
+        }
 
         if (volumeSettings)
         {
