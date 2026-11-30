@@ -18,7 +18,7 @@ import { SliceVolume_ } from '../../utils/sliceVolume';
 
 let num_slices = 256;
 
-const Basic3DTextureFx = ({voxels,volumeSettings,volumeDimensions,isClickDragging = false}: RenderFxProps) => {
+const Basic3DTextureFx = ({voxels,volumeSettings,volumeDimensions}: RenderFxProps) => {
     const meshRef = useRef<THREE.Mesh>(null);
     const cameraPosition = useMemo(() => new THREE.Vector3(), []);
     const dims = volumeDimensions || { x: 256, y: 256, z: 256 };
