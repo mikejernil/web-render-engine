@@ -80,6 +80,7 @@ const Basic3DTextureFx = ({voxels,volumeSettings,volumeDimensions,isClickDraggin
         SliceVolume_(num_slices, viewDirection, boundingBoxGeometry, vTextureSlices);
 
         return () => texture.dispose();
+        boundingBoxGeometry.dispose();
     }, [texture, uniforms,boundingBoxGeometry]);
 
     useFrame(({ camera }) =>

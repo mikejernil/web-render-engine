@@ -108,22 +108,3 @@ const VolumetricRenderer = ({
 };
 
 export default VolumetricRenderer;
-
-/*
-                
-                onPointerDown={(event)=>{
-                    if(event.button==0)
-                    {
-                        // LButton is Pressed:
-                        
-                    }
-                }}
-                
-                onPointerMove={(event)=>{
-                    if(event.button==0)
-                    {
-                        // MouseMove:
-
-                    }
-                }}
-*/
