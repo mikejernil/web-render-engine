@@ -75,52 +75,25 @@ const ColormapFx = ({ voxels,volumeSettings,volumeDimensions }: RenderFxProps) =
         let rows = 256;
         let cols = 4;
         let pDataArray = new Float32Array(rows * cols);
-        let indices = new Array(9);
+        let color = new THREE.Vector4();
 
-        for (let i = 0; i < 9; i++)
+        for(let i =0;i<rows;i++)
         {
-            let index = i * 28;
-            let offset = index *4;
+            const t_ = (i/(rows-1)) * (jet_values.length-1);
+            const segment = Math.min(Math.floor(t_),jet_values.length-2);
+            const localT_ = t_ -segment;
 
-            pDataArray[offset+0] = jet_values[i].x;
-            pDataArray[offset+1] = jet_values[i].y;
-            pDataArray[offset+2] = jet_values[i].z;
-            pDataArray[offset+3] = jet_values[i].w;
+            color.lerpVectors(jet_values[segment],jet_values[segment+1],localT_);
 
-            indices[i] = index;
+            const offset = i * cols;
+
+            pDataArray[offset +0] = color.x;
+            pDataArray[offset +1] = color.y;
+            pDataArray[offset +2] = color.z;
+            pDataArray[offset +3] = color.w;
         }
 
-        for (let j = 0; j < 9 - 1; j++)
-        {
-            let start = indices[j];
-            let end = indices[j+1];
-            let dIndex = end-start;
-
-            let dDataR = (pDataArray[end * 4+ 0] - pDataArray[start*4 +0]);
-            let dDataG = (pDataArray[end * 4+ 1] - pDataArray[start*4 +1]);
-            let dDataB = (pDataArray[end * 4+ 2] - pDataArray[start*4 +2]);
-            let dDataA = (pDataArray[end * 4+ 3] - pDataArray[start*4 +3]);
-
-
-            let dDataIncR = dDataR / (dIndex);
-            let dDataIncG = dDataG / (dIndex);
-            let dDataIncB = dDataB / (dIndex);
-            let dDataIncA = dDataA / (dIndex);
-
-            for (let i = start + 1; i < end; i++)
-            {
-                let offset = i*4;
-                let previous = (i-1)*4;
-                
-                pDataArray[offset+0] = (pDataArray[previous+0] + dDataIncR);
-                pDataArray[offset+1] = (pDataArray[previous+1] + dDataIncG);
-                pDataArray[offset+2] = (pDataArray[previous+2] + dDataIncB);
-                pDataArray[offset+3] = (pDataArray[previous+3] + dDataIncA);
-            }
-        }
-
-        // const result = new THREE.DataTexture(pDataArray, dims.x, 1,THREE.RGBAFormat,THREE.FloatType);
-        const result = new THREE.DataTexture(pDataArray as BufferSource,dims.x,1,THREE.RGBAFormat,THREE.FloatType);
+        const result = new THREE.DataTexture(pDataArray,rows,1,THREE.RGBAFormat,THREE.FloatType);
         result.minFilter = THREE.LinearFilter;
         result.magFilter = THREE.LinearFilter;
         result.wrapS = THREE.ClampToEdgeWrapping;
