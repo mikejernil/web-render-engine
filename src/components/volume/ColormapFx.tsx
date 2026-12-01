@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 
 import fragmentShader from '../../shaders/colormap/fragment.glsl';
-import vertexShader from '../../shaders/colormap/vertex.glsl';
+import vertexShader from '../../shaders/3dtextureslicing/vertex.glsl';
 import { RenderFxProps } from '../../types';
 import {MAX_SLICE_VERTICES } from '../../utils/constants';
 import { SliceVolume_ } from '../../utils/sliceVolume';
