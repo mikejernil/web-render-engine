@@ -7,311 +7,33 @@ import { useFrame } from '@react-three/fiber';
 import fragmentShader from '../../shaders/colormap/fragment.glsl';
 import vertexShader from '../../shaders/colormap/vertex.glsl';
 import { RenderFxProps } from '../../types';
-import { DIMENSION } from '../../utils/constants';
+import {MAX_SLICE_VERTICES } from '../../utils/constants';
+import { SliceVolume_ } from '../../utils/sliceVolume';
+import { jet_values } from '../../utils/colormap';
 
-/** Ray marches the volume inside a unit cube. */
-const ColormapFx = ({ voxels }: RenderFxProps) => {
+let num_slices = 256;
+
+const ColormapFx = ({ voxels,volumeSettings,volumeDimensions }: RenderFxProps) => {
 
     const meshRef = useRef<THREE.Mesh>(null);
     const cameraPosition = useMemo(() => new THREE.Vector3(), []);
-    const EPSILON = 0.0001;
-    const MAX_SLICES = 512;
-    const MAX_SLICE_VERTICES = MAX_SLICES *12;
+    const dims = volumeDimensions || { x: 256, y: 256, z: 256 };
 
-    let num_slices = 256;
+    const vTextureSlices = useMemo(() => {
+        const slices = new Array(512 * 12);
 
-    const edges= [
-        [0,1],
-        [1,2],
-        [2,3],
-        [3,0],
-        [0,4],
-        [1,5],
-        [2,6],
-        [3,7],
-        [4,5],
-        [5,6],
-        [6,7],
-        [7,4],
-    ];
+        for (let i = 0; i < slices.length; i++) {
+            slices[i] = new THREE.Vector3();
+        }
 
-    const edgeList= [
-        [0,1,5,6,   4,8,11,9,  3,7,2,10 ],      // v0 is front
-        [0,4,3,11,  1,2,6,7,   5,9,8,10 ],      // v1 
-        [1,5,0,8,   2,3,7,4,   6,10,9,11],      // v2 
-        [7,11,10,8, 2,6,1,9,   3,0,4,5  ],      // v3 
-
-        [8, 5, 9, 1, 11, 10, 7, 6, 4, 3, 0, 2], // v4 
-        [9, 6, 10, 2, 8, 11, 4, 7, 5, 0, 1, 3], // v5 
-        [9, 8, 5, 4, 6, 1, 2, 0, 10, 7, 11, 3], // v6 
-        [10, 9, 6, 5, 7, 2, 3, 1, 11, 4, 8, 0], // v7 
-    ];
-
-    const vTextureSlices = new Array(512 *12);
-
-    for(let i =0;i<vTextureSlices.length;i++)
-    {
-        vTextureSlices[i]=new THREE.Vector3();
-    }
+        return slices;
+    }, []);
 
     const viewDirection = new THREE.Vector3(1.0,1.0,1.0);
-    const vertices = [
-        new THREE.Vector3(-0.5, -0.5, -0.5), // v0
-        new THREE.Vector3( 0.5, -0.5, -0.5), // v1
-        new THREE.Vector3( 0.5,  0.5, -0.5), // v2
-        new THREE.Vector3(-0.5,  0.5, -0.5), // v3
-
-        new THREE.Vector3(-0.5, -0.5,  0.5), // v4
-        new THREE.Vector3( 0.5, -0.5,  0.5), // v5
-        new THREE.Vector3( 0.5,  0.5,  0.5), // v6
-        new THREE.Vector3(-0.5,  0.5,  0.5)  // v7
-    ];
-
-    const jet_values = [
-        new THREE.Vector4(0.0, 0.0, 0.5, 0),
-        new THREE.Vector4(0.0, 0.0, 1.0, 0.1),  // Blue
-        new THREE.Vector4(0.0, 0.5, 1.0, 0.3),
-
-        new THREE.Vector4(0.0, 1.0, 1.0, 0.5),
-        new THREE.Vector4(0.5, 1.0, 0.5, 0.75),
-        new THREE.Vector4(1.0, 1.0, 0.0, 0.8),
-
-        new THREE.Vector4(1.0, 0.5, 0.0, 0.6),
-        new THREE.Vector4(1.0, 0.0, 0.0, 0.5),   // Red
-        new THREE.Vector4(0.5, 0.0, 0.0, 0.0),
-    ];
-
-    // Slice Volume Function definition:
-    function SliceVolume(geometry_:THREE.BufferGeometry)
-    {
-        // local:
-        let maxDistance = viewDirection.dot(vertices[0]);
-        let minDistance = maxDistance;
-        let maxIndex =0;
-
-        // code:
-        for(let i =1;i<8;i++)
-        {
-            const fDistance = viewDirection.dot(vertices[i]);
-
-            if(fDistance > maxDistance)
-            {
-                maxDistance = fDistance;
-                maxIndex = i;
-            }
-
-            if(fDistance <minDistance)
-                minDistance = fDistance;
-
-        }
-
-        minDistance-=EPSILON;
-        maxDistance+=EPSILON;
-
-        // edge intersection calculations:
-        const vecStart:THREE.Vector3[]=[];
-        const vecDir:THREE.Vector3[]=[];
-
-        const lambda = new Float32Array(12);
-        const lambda_inc = new Float32Array(12);
-        let denom = 0;
-
-        // calc slicing plane distances:
-        let plane_dist = minDistance;
-
-        const plane_dist_inc = (maxDistance-minDistance)/num_slices;
-
-        // calc start and direction vectors for all 12 edges:
-
-        for(let i=0;i<12;i++)
-        {
-            const edgeIndex = edgeList[maxIndex][i];
-            const startIndex = edges[edgeIndex][0];
-            const endIndex = edges[edgeIndex][1];
-
-            vecStart[i] = vertices[startIndex].clone();
-
-            vecDir[i] = vertices[endIndex].clone().sub(vecStart[i]);
-
-            denom = vecDir[i].dot(viewDirection);
-
-            if(1.0 +denom !== 1.0)
-            {
-                lambda_inc[i] = plane_dist_inc/denom;
-                lambda[i]=(plane_dist - vecStart[i].dot(viewDirection))/denom;
-            }
-            else
-            {
-                lambda[i] = -1.0;
-                lambda_inc[i]=0.0;
-            }
-        }
-
-        // calc intersection points:
-        const intersection=[];
-        for(let i=0;i<6;i++)
-        {
-            intersection[i] = new THREE.Vector3();
-        }
-
-        const dL = new Float32Array(12);
-
-        const indeices =[
-            0,1,2,
-            0,2,3,
-            0,3,4,
-            0,4,5
-        ];
-
-        let count = 0;
-
-        // Helper to calculate an edge intersection.
-        function getIntersection(edgeIndex:number):THREE.Vector3
-        {
-            return vecStart[edgeIndex].clone().addScaledVector(
-                vecDir[edgeIndex],
-                dL[edgeIndex]
-                );
-        }
-
-        // looping through slicing planes:
-
-        // for(let i = num_slices-1;i>=0;i--)
-        for(let i = 0;i<num_slices;i++)
-        {
-            for(let e=0;e<12;e++)
-            {
-                dL[e]= lambda[e]+i*lambda_inc[e];
-            }
-
-            // first intersection:
-            if(dL[0] >= 0.0 && dL[0] <1.0)
-            {
-                intersection[0].copy(getIntersection(0));
-            }
-            else if(dL[1] >= 0.0 && dL[1]<1.0)
-            {
-                intersection[0].copy(getIntersection(1));
-            }
-            else if(dL[3] >= 0.0 && dL[3]<1.0)
-            {
-                intersection[0].copy(getIntersection(3));
-            }
-            else
-            {
-                continue;
-            }
-
-            // second intersection:
-            if(dL[2] >= 0.0 && dL[2] <1.0)
-            {
-                intersection[1].copy(getIntersection(2));
-            }
-            else if(dL[0] >= 0.0 && dL[0]<1.0)
-            {
-                intersection[1].copy(getIntersection(0));
-            }
-            else if(dL[1] >= 0.0 && dL[1]<1.0)
-            {
-                intersection[1].copy(getIntersection(1));
-            }
-            else
-            {
-                intersection[1].copy(getIntersection(3));
-            }
-
-            // third intersection:
-            if(dL[4] >= 0.0 && dL[4] <1.0)
-            {
-                intersection[2].copy(getIntersection(4));
-            }
-            else if(dL[5] >= 0.0 && dL[5] <1.0)
-            {
-                intersection[2].copy(getIntersection(5));
-            }
-            else
-            {
-                intersection[2].copy(getIntersection(7));
-            }
-
-            // 4th intersection:
-            if(dL[6] >= 0.0 && dL[6] <1.0)
-            {
-                intersection[3].copy(getIntersection(6));
-            }
-            else if(dL[4] >= 0.0 && dL[4] <1.0)
-            {
-                intersection[3].copy(getIntersection(4));
-            }
-            else if(dL[5] >= 0.0 && dL[5] <1.0)
-            {
-                intersection[3].copy(getIntersection(5));
-            }
-            else
-            {
-                intersection[3].copy(getIntersection(7));
-            }
-
-            // 5th intersection:
-            if(dL[8] >= 0.0 && dL[8] <1.0)
-            {
-                intersection[4].copy(getIntersection(8));
-            }
-            else if(dL[9] >= 0.0 && dL[9] <1.0)
-            {
-                intersection[4].copy(getIntersection(9));
-            }
-            else
-            {
-                intersection[4].copy(getIntersection(11));
-            }
-
-            // 6th intersection:
-            if(dL[10] >= 0.0 && dL[10] <1.0)
-            {
-                intersection[5].copy(getIntersection(10));
-            }
-            else if(dL[8] >= 0.0 && dL[8] <1.0)
-            {
-                intersection[5].copy(getIntersection(8));
-            }
-            else if(dL[9] >= 0.0 && dL[9] <1.0)
-            {
-                intersection[5].copy(getIntersection(9));
-            }
-            else
-            {
-                intersection[5].copy(getIntersection(11));
-            }
-
-            // triangle fan vertices:
-
-            for(let j=0;j<12;j++)
-            {
-                vTextureSlices[count].copy(intersection[indeices[j]]);
-                count++;
-            }
-
-        }
-
-        // Update VAO geometry:
-        const positionAttribute = geometry_.getAttribute('position');
-        for(let i=0;i<count;i++)
-        {
-            const v = vTextureSlices[i];
-            positionAttribute.setXYZ(i,v.x,v.y,v.z);
-        }
-
-        positionAttribute.needsUpdate=true;
-
-        geometry_.setDrawRange(0,count);
-        geometry_.computeBoundingSphere();
-        
-
-    }
+    const prevViewDirection = useMemo(() => new THREE.Vector3(), []);
 
     const texture = useMemo(() => {
-        const result = new THREE.Data3DTexture(voxels, DIMENSION, DIMENSION, DIMENSION);
+        const result = new THREE.Data3DTexture(voxels as BufferSource,dims.x,dims.y,dims.z);
         result.format = THREE.RedFormat;
         result.minFilter = THREE.LinearFilter;
         result.magFilter = THREE.LinearFilter;
@@ -319,6 +41,34 @@ const ColormapFx = ({ voxels }: RenderFxProps) => {
 
         return result;
     }, [voxels]);
+
+    const uniforms = useMemo(
+        () => ({
+            uVolumeTexture: { value: null as THREE.Data3DTexture | null },
+            u_LevelOfDetail:{ value: null as THREE.DataTexture | null },
+            u_clipMin: { value: new THREE.Vector3(0, 0, 0) },
+            u_clipMax: { value: new THREE.Vector3(1, 1, 1) },
+        }),
+        [],
+    );    
+
+    
+    const boundingBoxGeometry = useMemo(()=>
+    {
+        const geometry = new THREE.BufferGeometry();
+        const positionVertexArray=new Float32Array(MAX_SLICE_VERTICES*3);
+
+        const vao_BoundingBox = new THREE.BufferAttribute(
+            positionVertexArray,3
+        );
+
+        vao_BoundingBox.setUsage(THREE.DynamicDrawUsage);
+
+        geometry.setAttribute('position',vao_BoundingBox);
+        geometry.setDrawRange(0,0);
+
+        return (geometry);
+    },[]);
 
     const colormapTexture = useMemo(() =>
     {
@@ -369,7 +119,8 @@ const ColormapFx = ({ voxels }: RenderFxProps) => {
             }
         }
 
-        const result = new THREE.DataTexture(pDataArray, DIMENSION, 1,THREE.RGBAFormat,THREE.FloatType);
+        // const result = new THREE.DataTexture(pDataArray, dims.x, 1,THREE.RGBAFormat,THREE.FloatType);
+        const result = new THREE.DataTexture(pDataArray as BufferSource,dims.x,1,THREE.RGBAFormat,THREE.FloatType);
         result.minFilter = THREE.LinearFilter;
         result.magFilter = THREE.LinearFilter;
         result.wrapS = THREE.ClampToEdgeWrapping;
@@ -377,42 +128,19 @@ const ColormapFx = ({ voxels }: RenderFxProps) => {
         result.needsUpdate = true;
 
         return result;
-    }, [voxels]);
-
-    const uniforms = useMemo(
-        () => ({
-            uVolumeTexture: { value: null as THREE.Data3DTexture | null },
-            u_LevelOfDetail:{ value: null as THREE.DataTexture | null },
-        }),
-        [],
-    );
-
-    const boundingBoxGeometry = useMemo(()=>
-    {
-        const geometry = new THREE.BufferGeometry();
-        const positionVertexArray=new Float32Array(MAX_SLICE_VERTICES*3);
-
-        const vao_BoundingBox = new THREE.BufferAttribute(
-            positionVertexArray,3
-        );
-
-        vao_BoundingBox.setUsage(THREE.DynamicDrawUsage);
-
-        geometry.setAttribute('position',vao_BoundingBox);
-        geometry.setDrawRange(0,0);
-
-        return (geometry);
-    },[]);
-
+    }, []);
 
 
     // Bind the texture to the shader, and free its GPU memory when it changes or on unmount.
     useEffect(() => {
         uniforms.uVolumeTexture.value = texture;
         uniforms.u_LevelOfDetail.value=colormapTexture;
-        SliceVolume(boundingBoxGeometry);
 
-        return () => texture.dispose();
+        return () => {
+            colormapTexture.dispose();
+            texture.dispose();
+            boundingBoxGeometry.dispose();
+        };
     }, [texture, uniforms,boundingBoxGeometry]);
 
     useFrame(({ camera }) =>
@@ -423,8 +151,27 @@ const ColormapFx = ({ voxels }: RenderFxProps) => {
         mesh?.updateMatrixWorld();
         camera.updateMatrix();
         viewDirection.copy(cameraPosition).normalize();
-        SliceVolume(boundingBoxGeometry);
 
+        if (viewDirection.distanceToSquared(prevViewDirection) > 1e-6)
+        {
+            prevViewDirection.copy(viewDirection);
+            SliceVolume_(num_slices, viewDirection, boundingBoxGeometry, vTextureSlices);
+        }
+
+        if (volumeSettings)
+        {
+            const { faces } = volumeSettings;
+            uniforms.u_clipMin.value.set(
+                (faces.xMinusSideFace + 1) * 0.5,
+                (faces.yMinusBottomFace + 1) * 0.5,
+                (faces.zMinusBackFace + 1) * 0.5,
+            );
+            uniforms.u_clipMax.value.set(
+                (faces.xPlusSideFace + 1) * 0.5,
+                (faces.yPlusTopFace + 1) * 0.5,
+                (faces.zPlusFrontFace + 1) * 0.5,
+            );
+        }        
     });
 
     return (
@@ -432,6 +179,7 @@ const ColormapFx = ({ voxels }: RenderFxProps) => {
         geometry= {boundingBoxGeometry} 
         >
             <shaderMaterial
+                depthWrite={false}
                 uniforms={uniforms}
                 vertexShader={vertexShader}
                 fragmentShader={fragmentShader}
