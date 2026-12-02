@@ -8,6 +8,8 @@ import { detectFormat, getMaxValueForFormat } from '../utils/volumeData';
 import MarchingTetrahedraFx from './volume/MarchingTetrahedraFx';
 import RaycastingFx from './volume/RaycastingFx';
 import PseudoIsoSurfaceFx from './volume/PseudoIsoSurfaceFx';
+import Basic3DTexture from './volume/Basic3DTexture';
+import ColormapFx from './volume/ColormapFx';
 
 export interface VolumetricRendererProps {
     /** Volume voxel buffer. `null` while loading. */
@@ -27,6 +29,8 @@ export const RENDER_FX: RenderFx[] = [
         name: 'pseudoIsoSurface', Effect: PseudoIsoSurfaceFx,
         hasIsoValue: true,
     },
+    { name: 'Basic 3DTexture', Effect: Basic3DTexture },
+    { name: 'Colormap', Effect: ColormapFx },
     {
         name: 'Marching Tetrahedra',
         Effect: MarchingTetrahedraFx,
