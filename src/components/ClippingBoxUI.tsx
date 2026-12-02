@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 
-
-import { ControlOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
-
-
+import {
+    ControlOutlined,
+    DownOutlined,
+    EyeInvisibleOutlined,
+    EyeOutlined,
+} from '@ant-design/icons';
 
 import { ClippingBoxFaces, ColorMapPreset, VolumeSettings, isValidDataFormat } from '../types';
 import { INITIAL_CLIPPING_BOX_FACES } from '../utils/clippingBox';
@@ -60,7 +62,7 @@ const ClippingBoxUI: React.FC<ClippingBoxUIProps> = ({ settings, setSettings, th
             setSettings((prev) => ({ ...prev, wireframe: false }));
             return;
         }
-        
+
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key.toLowerCase() !== 'w' || event.repeat) return;
             if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -72,7 +74,7 @@ const ClippingBoxUI: React.FC<ClippingBoxUIProps> = ({ settings, setSettings, th
 
         return () => {
             window.removeEventListener('keydown', onKeyDown);
-        }
+        };
     }, [hasWireframe, setSettings]);
 
     const panelBg =
@@ -88,6 +90,8 @@ const ClippingBoxUI: React.FC<ClippingBoxUIProps> = ({ settings, setSettings, th
         theme === 'dark'
             ? 'bg-white/30 text-white font-bold'
             : 'bg-black/25 text-black font-bold';
+    const optionBg =
+        theme === 'dark' ? 'bg-neutral-900 text-white' : 'bg-white text-black';
 
     // Clamp opposing faces so min never crosses max
     const updateFace = (
@@ -126,23 +130,28 @@ const ClippingBoxUI: React.FC<ClippingBoxUIProps> = ({ settings, setSettings, th
                 <div
                     className={`w-72 max-h-[82vh] p-3.5 rounded-xl border backdrop-blur-xl text-xs space-y-3 select-none overflow-y-auto ${panelBg}`}
                 >
-                    {/* Render FX, fixed wireframe button, and ISO slider */}
+                    {/* Render FX dropdown, fixed wireframe button, and ISO slider */}
                     <div className="space-y-2">
-                        <span className="font-semibold text-sm">Render Mode</span>
-                        <div className="grid grid-cols-2 gap-1.5">
-                            {RENDER_FX.map(({ name }, index) => (
-                                <div
-                                    key={name}
-                                    onClick={() =>
-                                        setSettings((prev) => ({ ...prev, activeFx: index }))
-                                    }
-                                    className={`py-2 px-2 text-center rounded-lg cursor-pointer transition ${
-                                        activeFx === index ? activeBtnBg : btnBg
-                                    }`}
-                                >
-                                    {name}
-                                </div>
-                            ))}
+                        <div className="font-semibold text-sm">Render Mode</div>
+                        <div className="relative">
+                            <select
+                                value={activeFx}
+                                onChange={(e) => {
+                                    setSettings((prev) => ({
+                                        ...prev,
+                                        activeFx: Number(e.target.value),
+                                    }));
+                                    e.currentTarget.blur();
+                                }}
+                                className={`w-full px-3 py-2 pr-8 rounded-lg font-medium outline-none appearance-none cursor-pointer transition ${btnBg}`}
+                            >
+                                {RENDER_FX.map(({ name }, index) => (
+                                    <option key={name} value={index} className={optionBg}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+                            <DownOutlined className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] opacity-70" />
                         </div>
 
                         <div className="grid grid-cols-2 gap-1.5">
@@ -354,21 +363,33 @@ const ClippingBoxUI: React.FC<ClippingBoxUIProps> = ({ settings, setSettings, th
                             ))}
                         </div>
 
-                        <select
-                            className={`w-full px-3 py-2 rounded-lg outline-none ${cardBg}`}
-                            value={settings.dataFormat}
-                            onChange={(e) => {
-                                if (isValidDataFormat(e.target.value)) {
-                                    const dataFormat = e.target.value;
-                                    setSettings((prev) => ({ ...prev, dataFormat }));
-                                }
-                            }}
-                        >
-                            <option value="uint8">uint8</option>
-                            <option value="uint16">uint16</option>
-                            <option value="uint32">uint32</option>
-                            <option value="float32">float32</option>
-                        </select>
+                        <div className="relative">
+                            <select
+                                className={`w-full px-3 py-2 pr-8 rounded-lg font-medium outline-none appearance-none cursor-pointer transition ${btnBg}`}
+                                value={settings.dataFormat}
+                                onChange={(e) => {
+                                    if (isValidDataFormat(e.target.value)) {
+                                        const dataFormat = e.target.value;
+                                        setSettings((prev) => ({ ...prev, dataFormat }));
+                                    }
+                                    e.currentTarget.blur();
+                                }}
+                            >
+                                <option value="uint8" className={optionBg}>
+                                    uint8
+                                </option>
+                                <option value="uint16" className={optionBg}>
+                                    uint16
+                                </option>
+                                <option value="uint32" className={optionBg}>
+                                    uint32
+                                </option>
+                                <option value="float32" className={optionBg}>
+                                    float32
+                                </option>
+                            </select>
+                            <DownOutlined className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] opacity-70" />
+                        </div>
                     </div>
                 </div>
             )}
