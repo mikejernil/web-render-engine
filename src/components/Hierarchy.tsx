@@ -1,6 +1,6 @@
 import { FC } from 'react';
 
-import { DeleteOutlined } from '@ant-design/icons';
+import { DeleteOutlined, RedoOutlined, UndoOutlined } from '@ant-design/icons';
 
 import { useTheme } from '../context/ThemeContext';
 import { Model } from '../types';
@@ -73,9 +73,11 @@ const Hierarchy: FC<HierarchyProps> = ({
                                                 }`}
                                                 title={model.useOriginalScale ? 'Apply auto-scale' : 'Use original size'}
                                             >
-                                                <span className={`${model.useOriginalScale ? 'text-base' : 'text-xl'} leading-none`}>
-                                                    {model.useOriginalScale ? '↩' : '⟲'}
-                                                </span>
+                                                {model.useOriginalScale ? (
+                                                    <UndoOutlined className="text-lg" />
+                                                ) : (
+                                                    <RedoOutlined className="text-lg" />
+                                                )}
                                             </button>
                                         )}
                                         <button
