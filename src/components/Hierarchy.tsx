@@ -68,12 +68,14 @@ const Hierarchy: FC<HierarchyProps> = ({
                                             <button
                                                 type="button"
                                                 onClick={(e) => handleToggleScale(index, e)}
-                                                className={`outline-none border-none bg-transparent p-1 transition-all opacity-50 hover:opacity-100 hover:scale-110 focus:outline-none text-lg ${
+                                                className={`outline-none border-none bg-transparent p-1 transition-all opacity-50 hover:opacity-100 hover:scale-110 focus:outline-none ${
                                                     theme === 'dark' ? 'text-white' : 'text-black'
                                                 }`}
                                                 title={model.useOriginalScale ? 'Apply auto-scale' : 'Use original size'}
                                             >
-                                                {model.useOriginalScale ? '↩' : '⟲'}
+                                                <span className={`${model.useOriginalScale ? 'text-base' : 'text-xl'} leading-none`}>
+                                                    {model.useOriginalScale ? '↩' : '⟲'}
+                                                </span>
                                             </button>
                                         )}
                                         <button
