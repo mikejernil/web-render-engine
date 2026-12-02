@@ -127,6 +127,12 @@ function App() {
         }
     };
 
+    const handleToggleScale = (index: number) => {
+        const updatedModels = [...models];
+        updatedModels[index].useOriginalScale = !updatedModels[index].useOriginalScale;
+        setModels(updatedModels);
+    };
+
     const { theme } = useTheme();
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -229,6 +235,7 @@ function App() {
                     selectedModelIndex={selectedModelIndex}
                     onSelectModel={setSelectedModelIndex}
                     onDeleteModel={handleDeleteModel}
+                    onToggleScale={handleToggleScale}
                 />
             </div>
 

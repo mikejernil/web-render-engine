@@ -10,6 +10,7 @@ interface HierarchyProps {
     selectedModelIndex: number | null;
     onSelectModel: (index: number | null) => void;
     onDeleteModel: (id: string) => void;
+    onToggleScale: (index: number) => void;
 }
 
 const Hierarchy: FC<HierarchyProps> = ({
@@ -17,8 +18,14 @@ const Hierarchy: FC<HierarchyProps> = ({
     selectedModelIndex,
     onSelectModel,
     onDeleteModel,
+    onToggleScale,
 }) => {
     const { theme } = useTheme();
+
+    const handleToggleScale = (index: number, e: React.MouseEvent) => {
+        e.stopPropagation();
+        onToggleScale(index);
+    };
 
     return (
         <div
@@ -30,7 +37,7 @@ const Hierarchy: FC<HierarchyProps> = ({
         >
             <div className={`text-base font-semibold text-center`}>Hierarchy</div>
 
-            <div className={`overflow-y-auto max-h-[calc(4*44px+8px)]`}>
+            <div className={`overflow-y-auto`}>
                 {models.length === 0 ? (
                     <div
                         className={`py-2 text-center text-sm ${
@@ -56,19 +63,33 @@ const Hierarchy: FC<HierarchyProps> = ({
                                     onClick={() => onSelectModel(index)}
                                 >
                                     <span className="flex-1 truncate">{model.name}</span>
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            onDeleteModel(model.id);
-                                        }}
-                                        className={`ml-2 flex-shrink-0 outline-none border-none bg-transparent p-1 transition-all opacity-50 hover:opacity-100 hover:scale-110 focus:outline-none ${
-                                            theme === 'dark' ? 'text-white' : 'text-black'
-                                        }`}
-                                        title="Delete model"
-                                    >
-                                        <DeleteOutlined className="text-base" />
-                                    </button>
+                                    <div className="flex gap-1 ml-2 flex-shrink-0">
+                                        {(model.type === 'obj' || model.type === 'fbx') && (
+                                            <button
+                                                type="button"
+                                                onClick={(e) => handleToggleScale(index, e)}
+                                                className={`outline-none border-none bg-transparent p-1 transition-all opacity-50 hover:opacity-100 hover:scale-110 focus:outline-none text-lg ${
+                                                    theme === 'dark' ? 'text-white' : 'text-black'
+                                                }`}
+                                                title={model.useOriginalScale ? 'Apply auto-scale' : 'Use original size'}
+                                            >
+                                                {model.useOriginalScale ? '↩' : '⟲'}
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onDeleteModel(model.id);
+                                            }}
+                                            className={`outline-none border-none bg-transparent p-1 transition-all opacity-50 hover:opacity-100 hover:scale-110 focus:outline-none ${
+                                                theme === 'dark' ? 'text-white' : 'text-black'
+                                            }`}
+                                            title="Delete model"
+                                        >
+                                            <DeleteOutlined className="text-base" />
+                                        </button>
+                                    </div>
                                 </div>
                                 {index < models.length - 1 && (
                                     <div

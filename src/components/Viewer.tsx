@@ -91,30 +91,48 @@ function Box() {
     );
 }
 
-function FbxModel({ url }: { url: string }) {
+function FbxModel({ url, useOriginalScale }: { url: string; useOriginalScale?: boolean }) {
     const fbx = useLoader(FBXLoader, url);
 
-    // Calculate bounding box to auto-scale
-    const bbox = new THREE.Box3().setFromObject(fbx);
-    const size = bbox.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z);
-    const scale = 2 / maxDim;
+    // Store original scale if not already stored
+    if (!(fbx as any).__originalScale) {
+        (fbx as any).__originalScale = fbx.scale.clone();
+    }
 
-    fbx.scale.multiplyScalar(scale);
+    // Always reset to original first
+    fbx.scale.copy((fbx as any).__originalScale);
+
+    if (!useOriginalScale) {
+        const bbox = new THREE.Box3().setFromObject(fbx);
+        const size = bbox.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const scale = 2 / maxDim;
+
+        fbx.scale.multiplyScalar(scale);
+    }
 
     return <primitive object={fbx} />;
 }
 
-function ObjModel({ url }: { url: string }) {
+function ObjModel({ url, useOriginalScale }: { url: string; useOriginalScale?: boolean }) {
     const obj = useLoader(OBJLoader, url);
+    
+    // Store original scale if not already stored
+    if (!(obj as any).__originalScale) {
+        (obj as any).__originalScale = obj.scale.clone();
+    }
 
-    // Calculate bounding box to auto-scale
-    const bbox = new THREE.Box3().setFromObject(obj);
-    const size = bbox.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z);
-    const scale = 2 / maxDim;
+    // Always reset to original first
+    obj.scale.copy((obj as any).__originalScale);
 
-    obj.scale.multiplyScalar(scale);
+    if (!useOriginalScale) {
+        const bbox = new THREE.Box3().setFromObject(obj);
+        const size = bbox.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const scale = 2 / maxDim;
+
+        obj.scale.multiplyScalar(scale);
+    }
 
     return <primitive object={obj} />;
 }
@@ -193,8 +211,8 @@ function Models({
                     }}
                 >
                     {model.type === 'splat' && <Splat src={model.url} />}
-                    {model.type === 'fbx' && <FbxModel url={model.url} />}
-                    {model.type === 'obj' && <ObjModel url={model.url} />}
+                    {model.type === 'fbx' && <FbxModel url={model.url} useOriginalScale={model.useOriginalScale} />}
+                    {model.type === 'obj' && <ObjModel url={model.url} useOriginalScale={model.useOriginalScale} />}
                     {model.type === 'glb' && <GlbModel url={model.url} />}
                     {model.type === 'volume' && (
                         <VolumeModel
