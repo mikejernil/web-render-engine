@@ -48,7 +48,7 @@ const VolumetricRenderer = ({
 }: VolumetricRendererProps) => {
     const activeFx = volumeSettings.activeFx ?? 0;
     const wireframe = volumeSettings.wireframe ?? false;
-    const isoValue = volumeSettings.isoValue ?? DEFAULT_ISO_VALUE;
+    let isoValue = volumeSettings.isoValue ?? DEFAULT_ISO_VALUE;
 
     const { Effect } = RENDER_FX[activeFx] || RENDER_FX[0];
     const dims = volumeDimensions || volumeSettings.dimensions;
@@ -66,11 +66,33 @@ const VolumetricRenderer = ({
     const voxels = useMemo(() => {
         if (!volumeData) return null;
 
+        let volumeMin = Infinity;
+        let volumeMax = -Infinity;
+
         // Normalize all data types to [0, 255] Uint8Array
         const normalized = new Uint8Array(voxelCount);
         for (let i = 0; i < volumeData.length && i < voxelCount; i++) {
+
             normalized[i] = Math.round((volumeData[i] / maxValue) * 255);
+
+            const value_ = normalized[i];
+            if(value_  < volumeMin)
+                volumeMin = value_;
+            
+            if(value_  > volumeMax)
+                volumeMax = value_;
+
         }
+
+        // isoValue = 
+        console.log('volume min : ',volumeMin,' \n AND \n volume max: ',volumeMax);
+        let baseIsoValue = (volumeMin+volumeMax)/2;
+        console.log('\n baseIsoValue : ',baseIsoValue);
+        isoValue= baseIsoValue;
+        console.log('\n isoValue : ',isoValue);
+        
+        volumeSettings.isoValue=isoValue;
+        console.log('\n volumeSettings.isoValue : ',volumeSettings.isoValue);
 
         return normalized;
     }, [volumeData, voxelCount, maxValue]);
