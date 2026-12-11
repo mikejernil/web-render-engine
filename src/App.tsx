@@ -15,6 +15,13 @@ import ThemeSwitch from './components/ThemeSwitch';
 import Viewer from './components/Viewer';
 
 import { INITIAL_VOLUME_SETTINGS } from './utils/clippingBox';
+import {
+    DicomVolumeResult,
+    createVolumeFromDicomFiles,
+    createVolumeFromDicomUrl,
+    isDicomFilePath,
+    isDicomResource,
+} from './utils/dicomLoader';
 
 import { useTheme } from './context/ThemeContext';
 import { Model, ModelType, SampleModel, VolumeSettings } from './types';
@@ -26,7 +33,7 @@ const getModelType = (path: string): ModelType | null => {
     if (lower.endsWith('.fbx')) return 'fbx';
     if (lower.endsWith('.obj')) return 'obj';
     if (lower.endsWith('.glb') || lower.endsWith('.gltf')) return 'glb';
-    if (lower.endsWith('.raw') || lower.endsWith('.vol')) return 'volume';
+    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower)) return 'volume';
     return null;
 };
 
@@ -49,10 +56,44 @@ function App() {
         setSelectedModelIndex(updatedModels.length - 1);
     };
 
-    const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
+    const addDicomVolumeModel = (name: string, dicomVolume: DicomVolumeResult) => {
+        setVolumeSettings((prev) => ({
+            ...prev,
+            dimensions: dicomVolume.dimensions,
+            dataFormat: dicomVolume.dataFormat,
+        }));
 
+        addModel({
+            id: '',
+            url: dicomVolume.url,
+            name,
+            type: 'volume',
+            volumeDimensions: dicomVolume.dimensions,
+            volumeDataFormat: dicomVolume.dataFormat,
+        });
+    };
+
+    const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const uploadedFiles = Array.from(event.target.files ?? []);
+        if (uploadedFiles.length === 0) return;
+
+        const dicomFiles = uploadedFiles.filter((file) => isDicomFilePath(file.name));
+        if (dicomFiles.length > 0) {
+            try {
+                const dicomVolume = await createVolumeFromDicomFiles(dicomFiles);
+                const displayName =
+                    dicomFiles.length > 1
+                        ? `${dicomFiles[0].name} (${dicomFiles.length} slices)`
+                        : dicomFiles[0].name;
+                addDicomVolumeModel(displayName, dicomVolume);
+            } catch (error) {
+                console.error('Failed to parse DICOM files:', error);
+                alert('Failed to parse DICOM file(s)');
+            }
+            return;
+        }
+
+        const file = uploadedFiles[0];
         const type = getModelType(file.name);
         if (!type) return alert('Unsupported file format');
 
@@ -67,7 +108,7 @@ function App() {
         } as Model);
     };
 
-    const handleLoadUrl = () => {
+    const handleLoadUrl = async () => {
         if (!url) return;
 
         let pathname = url;
@@ -77,12 +118,25 @@ function App() {
             console.error('Could not parse model URL, using it as-is:', url, error);
         }
 
-        const type = getModelType(pathname);
+        const type = getModelType(url) ?? getModelType(pathname);
         if (!type) return alert('Unsupported URL file format');
+
+        const modelName = pathname.split('/').pop() ?? 'Model';
+
+        if (isDicomResource(url) || isDicomResource(pathname)) {
+            try {
+                const dicomVolume = await createVolumeFromDicomUrl(url);
+                addDicomVolumeModel(modelName, dicomVolume);
+            } catch (error) {
+                console.error('Failed to load DICOM URL:', error);
+                alert('Failed to load DICOM from URL');
+            }
+            return;
+        }
 
         addModel({
             url,
-            name: pathname.split('/').pop() ?? 'Model',
+            name: modelName,
             type,
             ...(type === 'volume' && {
                 volumeDimensions: volumeSettings.dimensions,
@@ -91,9 +145,20 @@ function App() {
         } as Model);
     };
 
-    const handleSelectSample = (sample: SampleModel) => {
+    const handleSelectSample = async (sample: SampleModel) => {
         const modelUrl = sample.createUrl ? sample.createUrl() : sample.url;
         if (!modelUrl) return;
+
+        if (isDicomResource(modelUrl)) {
+            try {
+                const dicomVolume = await createVolumeFromDicomUrl(modelUrl);
+                addDicomVolumeModel(sample.name, dicomVolume);
+            } catch (error) {
+                console.error('Failed to load sample DICOM:', error);
+                alert('Failed to load sample DICOM');
+            }
+            return;
+        }
 
         if (sample.type === 'volume') {
             setVolumeSettings((prev) => ({
@@ -219,7 +284,8 @@ function App() {
                                     : 'file:bg-black/25 file:text-black/80 text-black/75'
                             }`}
                             type="file"
-                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol"
+                            multiple
+                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom"
                             onChange={handleFileUpload}
                         />
                     </div>
