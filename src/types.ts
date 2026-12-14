@@ -19,6 +19,7 @@ export interface Model {
     volumeDimensions?: VolumeDimensions;
     volumeDataFormat?: DataFormat;
     position?: [number, number, number];
+    useOriginalScale?: boolean;
 }
 
 export interface SampleModel {

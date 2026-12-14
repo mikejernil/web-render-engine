@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 
+import * as THREE from 'three';
 import { FileLoader } from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader';
@@ -98,13 +99,49 @@ function Box() {
     );
 }
 
-function FbxModel({ url }: { url: string }) {
+function FbxModel({ url, useOriginalScale }: { url: string; useOriginalScale?: boolean }) {
     const fbx = useLoader(FBXLoader, url);
+
+    // Store original scale if not already stored
+    if (!(fbx as any).__originalScale) {
+        (fbx as any).__originalScale = fbx.scale.clone();
+    }
+
+    // Always reset to original first
+    fbx.scale.copy((fbx as any).__originalScale);
+
+    if (!useOriginalScale) {
+        const bbox = new THREE.Box3().setFromObject(fbx);
+        const size = bbox.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const scale = 2 / maxDim;
+
+        fbx.scale.multiplyScalar(scale);
+    }
+
     return <primitive object={fbx} />;
 }
 
-function ObjModel({ url }: { url: string }) {
+function ObjModel({ url, useOriginalScale }: { url: string; useOriginalScale?: boolean }) {
     const obj = useLoader(OBJLoader, url);
+    
+    // Store original scale if not already stored
+    if (!(obj as any).__originalScale) {
+        (obj as any).__originalScale = obj.scale.clone();
+    }
+
+    // Always reset to original first
+    obj.scale.copy((obj as any).__originalScale);
+
+    if (!useOriginalScale) {
+        const bbox = new THREE.Box3().setFromObject(obj);
+        const size = bbox.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const scale = 2 / maxDim;
+
+        obj.scale.multiplyScalar(scale);
+    }
+
     return <primitive object={obj} />;
 }
 
@@ -198,8 +235,8 @@ function Models({
                     }}
                 >
                     {model.type === 'splat' && <Splat src={model.url} />}
-                    {model.type === 'fbx' && <FbxModel url={model.url} />}
-                    {model.type === 'obj' && <ObjModel url={model.url} />}
+                    {model.type === 'fbx' && <FbxModel url={model.url} useOriginalScale={model.useOriginalScale} />}
+                    {model.type === 'obj' && <ObjModel url={model.url} useOriginalScale={model.useOriginalScale} />}
                     {model.type === 'glb' && <GlbModel url={model.url} />}
                     {model.type === 'volume' && (
                         <VolumeModel
