@@ -4,7 +4,7 @@ import { DIMENSION, VOXEL_COUNT } from './constants';
 const REMOTE_VOLUME_BASE_URL =
     'https://huggingface.co/datasets/notHarshPrajapati/volume-samples/resolve/main';
 
-    // Cache generated blob URLs to avoid recomputing volumes
+// Cache generated blob URLs to avoid recomputing volumes
 const generatedUrlCache: Record<string, string> = {};
 
 /** Generates a 256^3 sphere with internal wave noise. */
@@ -91,17 +91,19 @@ const createRemoteVolumeSample = (
 
 const REMOTE_VOLUME_SAMPLES: SampleModel[] = [
     // uint8
+    createRemoteVolumeSample('engine', 'Engine 256', 'cEngine256.raw', 256, 256, 256, 'uint8'),
     createRemoteVolumeSample('bonsai', 'Bonsai', 'bonsai_256x256x256_uint8.raw', 256, 256, 256, 'uint8'),
+    createRemoteVolumeSample('foot', 'Foot', 'cFoot256.raw', 256, 256, 256, 'uint8'),
     createRemoteVolumeSample('heptane', 'CSAFE Heptane', 'csafe_heptane_302x302x302_uint8.raw', 302, 302, 302, 'uint8'),
-    createRemoteVolumeSample('frog', 'Frog', 'frog_256x256x44_uint8.raw', 256, 256, 44, 'uint8'),
-    createRemoteVolumeSample('head', 'Head', 'vis_male_128x256x256_uint8.raw', 128, 256, 256, 'uint8'),
+    createRemoteVolumeSample('frog', 'Frog', 'cFrog256x256x44.raw', 256, 256, 44, 'uint8'),
+    createRemoteVolumeSample('head', 'Head', 'cVisHead128x256x256.raw', 128, 256, 256, 'uint8'),
     createRemoteVolumeSample('hydrogen', 'Hydrogen Atom', 'hydrogen_atom_128x128x128_uint8.raw', 128, 128, 128, 'uint8'),
     createRemoteVolumeSample('kingsnake', 'Kingsnake', 'kingsnake_1024x1024x795_uint8.raw', 1024, 1024, 795, 'uint8'),
-    createRemoteVolumeSample('lobster', 'Lobster', 'lobster_301x324x56_uint8.raw', 301, 324, 56, 'uint8'),
+    createRemoteVolumeSample('lobster', 'Lobster', 'cLobster_301x324x56.raw', 301, 324, 56, 'uint8'),
     createRemoteVolumeSample('marschner', 'Marschner Lobb', 'marschner_lobb_41x41x41_uint8.raw', 41, 41, 41, 'uint8'),
     createRemoteVolumeSample('ventricles', 'MRI Ventricles', 'mri_ventricles_256x256x124_uint8.raw', 256, 256, 124, 'uint8'),
     createRemoteVolumeSample('neghip', 'Neghip', 'neghip_64x64x64_uint8.raw', 64, 64, 64, 'uint8'),
-    createRemoteVolumeSample('skull', 'Skull', 'skull_256x256x256_uint8.raw', 256, 256, 256, 'uint8'),
+    createRemoteVolumeSample('skull', 'Skull', 'cSkull256.raw', 256, 256, 256, 'uint8'),
     createRemoteVolumeSample('statue-leg', 'Statue Leg', 'statue_leg_341x341x93_uint8.raw', 341, 341, 93, 'uint8'),
     createRemoteVolumeSample('tooth', 'Tooth', 'tooth_103x94x161_uint8.raw', 103, 94, 161, 'uint8'),
     createRemoteVolumeSample('zeiss', 'Zeiss', 'zeiss_680x680x680_uint8.raw', 680, 680, 680, 'uint8'),
@@ -159,15 +161,6 @@ export const SAMPLE_MODELS: SampleModel[] = [
         type: 'volume',
         url: 'https://raw.githubusercontent.com/pydicom/pydicom/main/src/pydicom/data/test_files/CT_small.dcm',
         thumbnail: '/Images/CT-Sample.webp',
-        volumeDimensions: { x: 256, y: 256, z: 256 },
-        volumeDataFormat: 'uint8',
-    },
-    {
-        id: 'vol-engine',
-        name: 'Engine 256',
-        type: 'volume',
-        url: '/assets/Engine256.raw',
-        thumbnail: '/Images/vol-engine.webp',
         volumeDimensions: { x: 256, y: 256, z: 256 },
         volumeDataFormat: 'uint8',
     },
