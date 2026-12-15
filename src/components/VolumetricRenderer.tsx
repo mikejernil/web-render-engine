@@ -66,6 +66,7 @@ const VolumetricRenderer = ({
     const voxels = useMemo(() => {
         if (!volumeData) return null;
 
+        // to calculate min and max values from data so for getting a baseiso Value 
         let volumeMin = Infinity;
         let volumeMax = -Infinity;
 
@@ -84,15 +85,13 @@ const VolumetricRenderer = ({
 
         }
 
-        // isoValue = 
-        console.log('volume min : ',volumeMin,' \n AND \n volume max: ',volumeMax);
+        // get baseIsoValue from min and max values
         let baseIsoValue = (volumeMin+volumeMax)/2;
-        console.log('\n baseIsoValue : ',baseIsoValue);
         isoValue= baseIsoValue;
-        console.log('\n isoValue : ',isoValue);
-        
+
+        // set this baseIsoValue and set densityThreshold to 0.0 
         volumeSettings.isoValue=isoValue;
-        console.log('\n volumeSettings.isoValue : ',volumeSettings.isoValue);
+        volumeSettings.densityThreshold=0.0;
 
         return normalized;
     }, [volumeData, voxelCount, maxValue]);

@@ -55,6 +55,7 @@ const ClippingBoxUI: React.FC<ClippingBoxUIProps> = ({ settings, setSettings, th
     const isoValue = settings.isoValue ?? DEFAULT_ISO_VALUE;
     const { hasWireframe = false, hasIsoValue = false } = RENDER_FX[activeFx] || RENDER_FX[0];
 
+    const densityThreshold= 0.0;
 
     // Reset wireframe when unsupported and bind W hotkey when supported
     useEffect(() => {
@@ -284,7 +285,7 @@ const ClippingBoxUI: React.FC<ClippingBoxUIProps> = ({ settings, setSettings, th
                                 min={0}
                                 max={0.5}
                                 step={0.01}
-                                value={settings.densityThreshold}
+                                value={densityThreshold}
                                 onChange={(e) =>
                                     setSettings((prev) => ({
                                         ...prev,
