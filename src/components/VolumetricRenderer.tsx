@@ -15,6 +15,7 @@ export interface VolumetricRendererProps {
     /** Volume voxel buffer. `null` while loading. */
     volumeData: Uint8Array | Uint16Array | Uint32Array | Float32Array | null;
     volumeSettings: VolumeSettings;
+    setSettings: React.Dispatch<React.SetStateAction<VolumeSettings>>;
     volumeDimensions?: VolumeDimensions;
     isSelected?: boolean;
 }
@@ -43,6 +44,7 @@ export const RENDER_FX: RenderFx[] = [
 const VolumetricRenderer = ({
     volumeData,
     volumeSettings,
+    setSettings,
     volumeDimensions,
     isSelected = false,
 }: VolumetricRendererProps) => {
@@ -86,12 +88,7 @@ const VolumetricRenderer = ({
         }
 
         // get baseIsoValue from min and max values
-        let baseIsoValue = (volumeMin+volumeMax)/2;
-        isoValue= baseIsoValue;
-
-        // set this baseIsoValue and set densityThreshold to 0.0 
-        volumeSettings.isoValue=isoValue;
-        volumeSettings.densityThreshold=0.0;
+        isoValue = (volumeMin+volumeMax)/2;
 
         return normalized;
     }, [volumeData, voxelCount, maxValue]);
@@ -104,8 +101,15 @@ const VolumetricRenderer = ({
     }, [volumeSettings.faces]);
 
     useEffect(() => {
+
+        setSettings(prevSettings=>({
+            ...prevSettings,
+            isoValue:isoValue,
+            // // densityThreshold:0.0,
+        }));
+
         return () => clippingGeometry.dispose();
-    }, [clippingGeometry]);
+    }, [clippingGeometry,isoValue,setSettings]);
 
     return (
         <>
