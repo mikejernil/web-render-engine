@@ -323,6 +323,7 @@ function App() {
                 models={models}
                 canvasRef={canvasRef}
                 volumeSettings={volumeSettings}
+                setSettings={setVolumeSettings}
                 selectedModelIndex={selectedModelIndex}
                 onSelectModel={setSelectedModelIndex}
             />
