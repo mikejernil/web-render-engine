@@ -84,8 +84,6 @@ const VolumetricRenderer = ({
                 volumeMax = value_;
         }
 
-        // // console.log('volumeMin = ', volumeMin);
-        // // console.log('volumeMax = ', volumeMax);
 
         // Normalize all data types to [0, 255] Uint8Array
         const normalized = new Uint8Array(voxelCount);
@@ -94,11 +92,6 @@ const VolumetricRenderer = ({
             normalized[i] = Math.round(((value_ - volumeMin) / (volumeMax - volumeMin)) * 255);
         }
 
-        // // // // reset the min and max for normalized:
-        // // // volumeMin=0;
-        // // // volumeMax=255;
-        // // // isoValue = (volumeMin + volumeMax) / 2;
-        // // // console.log('isoValue = ', isoValue);
 
         return normalized;
     }, [volumeData, voxelCount, maxValue]);
