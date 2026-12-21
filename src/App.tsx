@@ -22,6 +22,13 @@ import {
     isDicomFilePath,
     isDicomResource,
 } from './utils/dicomLoader';
+import {
+    VdbVolumeResult,
+    createVolumeFromVdbFile,
+    createVolumeFromVdbUrl,
+    isVdbFilePath,
+    isVdbResource,
+} from './utils/vdbLoader';
 
 import { useTheme } from './context/ThemeContext';
 import { Model, ModelType, SampleModel, VolumeSettings } from './types';
@@ -33,7 +40,14 @@ const getModelType = (path: string): ModelType | null => {
     if (lower.endsWith('.fbx')) return 'fbx';
     if (lower.endsWith('.obj')) return 'obj';
     if (lower.endsWith('.glb') || lower.endsWith('.gltf')) return 'glb';
-    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower)) return 'volume';
+    if (
+        lower.endsWith('.raw') ||
+        lower.endsWith('.vol') ||
+        isDicomResource(lower) ||
+        isVdbResource(lower)
+    ) {
+        return 'volume';
+    }
     return null;
 };
 
@@ -56,20 +70,20 @@ function App() {
         setSelectedModelIndex(updatedModels.length - 1);
     };
 
-    const addDicomVolumeModel = (name: string, dicomVolume: DicomVolumeResult) => {
+    const addLoadedVolumeModel = (name: string, volume: DicomVolumeResult | VdbVolumeResult) => {
         setVolumeSettings((prev) => ({
             ...prev,
-            dimensions: dicomVolume.dimensions,
-            dataFormat: dicomVolume.dataFormat,
+            dimensions: volume.dimensions,
+            dataFormat: volume.dataFormat,
         }));
 
         addModel({
             id: '',
-            url: dicomVolume.url,
+            url: volume.url,
             name,
             type: 'volume',
-            volumeDimensions: dicomVolume.dimensions,
-            volumeDataFormat: dicomVolume.dataFormat,
+            volumeDimensions: volume.dimensions,
+            volumeDataFormat: volume.dataFormat,
         });
     };
 
@@ -85,7 +99,7 @@ function App() {
                     dicomFiles.length > 1
                         ? `${dicomFiles[0].name} (${dicomFiles.length} slices)`
                         : dicomFiles[0].name;
-                addDicomVolumeModel(displayName, dicomVolume);
+                addLoadedVolumeModel(displayName, dicomVolume);
             } catch (error) {
                 console.error('Failed to parse DICOM files:', error);
                 alert('Failed to parse DICOM file(s)');
@@ -94,6 +108,17 @@ function App() {
         }
 
         const file = uploadedFiles[0];
+        if (isVdbFilePath(file.name)) {
+            try {
+                const vdbVolume = await createVolumeFromVdbFile(file);
+                addLoadedVolumeModel(file.name, vdbVolume);
+            } catch (error) {
+                console.error('Failed to parse VDB file:', error);
+                alert('Failed to parse VDB file');
+            }
+            return;
+        }
+
         const type = getModelType(file.name);
         if (!type) return alert('Unsupported file format');
 
@@ -126,10 +151,21 @@ function App() {
         if (isDicomResource(url) || isDicomResource(pathname)) {
             try {
                 const dicomVolume = await createVolumeFromDicomUrl(url);
-                addDicomVolumeModel(modelName, dicomVolume);
+                addLoadedVolumeModel(modelName, dicomVolume);
             } catch (error) {
                 console.error('Failed to load DICOM URL:', error);
                 alert('Failed to load DICOM from URL');
+            }
+            return;
+        }
+
+        if (isVdbResource(url) || isVdbResource(pathname)) {
+            try {
+                const vdbVolume = await createVolumeFromVdbUrl(url);
+                addLoadedVolumeModel(modelName, vdbVolume);
+            } catch (error) {
+                console.error('Failed to load VDB URL:', error);
+                alert('Failed to load VDB from URL');
             }
             return;
         }
@@ -152,10 +188,21 @@ function App() {
         if (isDicomResource(modelUrl)) {
             try {
                 const dicomVolume = await createVolumeFromDicomUrl(modelUrl);
-                addDicomVolumeModel(sample.name, dicomVolume);
+                addLoadedVolumeModel(sample.name, dicomVolume);
             } catch (error) {
                 console.error('Failed to load sample DICOM:', error);
                 alert('Failed to load sample DICOM');
+            }
+            return;
+        }
+
+        if (isVdbResource(modelUrl)) {
+            try {
+                const vdbVolume = await createVolumeFromVdbUrl(modelUrl);
+                addLoadedVolumeModel(sample.name, vdbVolume);
+            } catch (error) {
+                console.error('Failed to load sample VDB:', error);
+                alert('Failed to load sample VDB');
             }
             return;
         }
@@ -291,7 +338,7 @@ function App() {
                             }`}
                             type="file"
                             multiple
-                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom"
+                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom,.vdb"
                             onChange={handleFileUpload}
                         />
                     </div>
