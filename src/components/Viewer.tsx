@@ -25,7 +25,6 @@ interface ViewerProps {
     models: Model[];
     canvasRef: React.RefObject<HTMLCanvasElement>;
     volumeSettings: VolumeSettings;
-    setSettings: React.Dispatch<React.SetStateAction<VolumeSettings>>;
     selectedModelIndex: number | null;
     onSelectModel: (index: number | null) => void;
 }
@@ -34,7 +33,6 @@ const Viewer: React.FC<ViewerProps> = ({
     models,
     canvasRef,
     volumeSettings,
-    setSettings,
     selectedModelIndex,
     onSelectModel,
 }) => {
@@ -80,7 +78,6 @@ const Viewer: React.FC<ViewerProps> = ({
                         key={model.id}
                         model={model}
                         volumeSettings={volumeSettings}
-                        setSettings={setSettings}
                         isSelected={selectedModelIndex === index}
                         onSelect={() => onSelectModel(index)}
                         onProgress={setDownloadText}
@@ -156,13 +153,11 @@ function GlbModel({ url }: { url: string }) {
 function VolumeModel({
     model,
     volumeSettings,
-    setSettings,
     isSelected,
     onProgress,
 }: {
     model: Model;
     volumeSettings: VolumeSettings;
-    setSettings: React.Dispatch<React.SetStateAction<VolumeSettings>>;
     isSelected: boolean;
     onProgress: (text: string | null) => void;
 }) {
@@ -201,7 +196,6 @@ function VolumeModel({
         <VolumetricRenderer
             volumeData={volumeData}
             volumeSettings={volumeSettings}
-            setSettings = {setSettings}
             volumeDimensions={dimensions}
             isSelected={isSelected}
         />
@@ -211,14 +205,12 @@ function VolumeModel({
 function Models({
     model,
     volumeSettings,
-    setSettings,
     isSelected,
     onSelect,
     onProgress,
 }: {
     model: Model;
     volumeSettings: VolumeSettings;
-    setSettings: React.Dispatch<React.SetStateAction<VolumeSettings>>;
     isSelected: boolean;
     onSelect: () => void;
     onProgress: (text: string | null) => void;
@@ -250,7 +242,6 @@ function Models({
                         <VolumeModel
                             model={model}
                             volumeSettings={volumeSettings}
-                            setSettings={setSettings}
                             isSelected={isSelected}
                             onProgress={onProgress}
                         />

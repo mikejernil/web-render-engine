@@ -20,7 +20,6 @@ export interface VolumetricRendererProps {
     /** Volume voxel buffer. `null` while loading. */
     volumeData: Uint8Array | Uint16Array | Uint32Array | Float32Array | null;
     volumeSettings: VolumeSettings;
-    setSettings: React.Dispatch<React.SetStateAction<VolumeSettings>>;
     volumeDimensions?: VolumeDimensions;
     isSelected?: boolean;
 }
@@ -49,7 +48,6 @@ export const RENDER_FX: RenderFx[] = [
 const VolumetricRenderer = ({
     volumeData,
     volumeSettings,
-    setSettings,
     volumeDimensions,
     isSelected = false,
 }: VolumetricRendererProps) => {
@@ -86,8 +84,8 @@ const VolumetricRenderer = ({
                 volumeMax = value_;
         }
 
-        console.log('volumeMin = ', volumeMin);
-        console.log('volumeMax = ', volumeMax);
+        // // console.log('volumeMin = ', volumeMin);
+        // // console.log('volumeMax = ', volumeMax);
 
         // Normalize all data types to [0, 255] Uint8Array
         const normalized = new Uint8Array(voxelCount);
@@ -96,11 +94,11 @@ const VolumetricRenderer = ({
             normalized[i] = Math.round(((value_ - volumeMin) / (volumeMax - volumeMin)) * 255);
         }
 
-        // reset the min and max for normalized:
-        volumeMin=0;
-        volumeMax=255;
-        isoValue = (volumeMin + volumeMax) / 2;
-        console.log('isoValue = ', isoValue);
+        // // // // reset the min and max for normalized:
+        // // // volumeMin=0;
+        // // // volumeMax=255;
+        // // // isoValue = (volumeMin + volumeMax) / 2;
+        // // // console.log('isoValue = ', isoValue);
 
         return normalized;
     }, [volumeData, voxelCount, maxValue]);
@@ -113,15 +111,9 @@ const VolumetricRenderer = ({
     }, [volumeSettings.faces]);
 
     useEffect(() => {
-
-        setSettings(prevSettings=>({
-            ...prevSettings,
-            isoValue:isoValue,
-            // // densityThreshold:0.0,
-        }));
-
         return () => clippingGeometry.dispose();
-    }, [clippingGeometry,isoValue,setSettings]);
+    }, [clippingGeometry]);
+
 
     return (
         <>
