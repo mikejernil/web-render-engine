@@ -1,47 +1,45 @@
 import * as THREE from 'three';
 
+import { VolumeDimensions } from '../types';
 import { CELL_SIZE, CUBE_CORNERS, CUBE_TETRAHEDRA, DIMENSION } from './constants';
 
-/** Makes a buffer twice as big, keeping what is in it. */
 const growBuffer = (buffer: Float32Array) => {
     const expandedBuffer = new Float32Array(buffer.length * 2);
     expandedBuffer.set(buffer);
     return expandedBuffer;
 };
 
-/**
- * Pulls the iso-surface out of a volume as a plain triangle list.
- * @param voxels One byte per voxel, 256^3 total, x running fastest.
- * @param isoValue The isovalue to extract the surface at.
- * @returns Position and normal of every vertex, three floats each, in two arrays.
- */
-export function marchTetrahedra(voxels: Uint8Array, isoValue: number = 100) {
+export function marchTetrahedra(
+    voxels: Uint8Array,
+    isoValue: number = 100,
+    dimensions: VolumeDimensions = { x: DIMENSION, y: DIMENSION, z: DIMENSION },
+) {
+    const { x: sizeX, y: sizeY, z: sizeZ } = dimensions;
     const values = new Uint8Array(CUBE_CORNERS.length);
     const corners = CUBE_CORNERS.map(() => new THREE.Vector3());
     const gradients = CUBE_CORNERS.map(() => new THREE.Vector3());
     const position = new THREE.Vector3();
     const normal = new THREE.Vector3();
 
-    // room for 1M vertices to start with, doubled whenever it fills up
     let positions = new Float32Array(3 * 1024 * 1024);
     let normals = new Float32Array(positions.length);
     let used = 0;
 
     const sample = (x: number, y: number, z: number) => {
-        const clamp = (value: number) => Math.min(Math.max(value, 0), DIMENSION - 1);
-        return voxels[clamp(x) + clamp(y) * DIMENSION + clamp(z) * DIMENSION * DIMENSION];
+        const clampedX = Math.min(Math.max(x, 0), sizeX - 1);
+        const clampedY = Math.min(Math.max(y, 0), sizeY - 1);
+        const clampedZ = Math.min(Math.max(z, 0), sizeZ - 1);
+        return voxels[clampedX + clampedY * sizeX + clampedZ * sizeX * sizeY];
     };
 
-    // adds the point where the surface crosses the edge between two corners
     const pushVertex = (a: number, b: number) => {
         const t = (isoValue - values[a]) / (values[b] - values[a]);
-        // voxel centres sit half a voxel in, matching the ray marched cube
-
-        position
-            .lerpVectors(corners[a], corners[b], t)
-            .addScalar(0.5)
-            .divideScalar(DIMENSION)
-            .subScalar(0.5);
+        position.lerpVectors(corners[a], corners[b], t).addScalar(0.5);
+        position.set(
+            position.x / sizeX - 0.5,
+            position.y / sizeY - 0.5,
+            position.z / sizeZ - 0.5,
+        );
         normal.lerpVectors(gradients[a], gradients[b], t).normalize();
 
         if (used === positions.length) {
@@ -60,7 +58,6 @@ export function marchTetrahedra(voxels: Uint8Array, isoValue: number = 100) {
             if (values[i] <= isoValue) insideCount++;
         });
 
-        // the surface can't pass through a cell that is fully on one side of it
         if (insideCount === 0 || insideCount === CUBE_CORNERS.length) return;
 
         CUBE_CORNERS.forEach(([dx, dy, dz], i) => {
@@ -80,7 +77,6 @@ export function marchTetrahedra(voxels: Uint8Array, isoValue: number = 100) {
             const outside = tetrahedron.filter((corner) => values[corner] > isoValue);
 
             if (inside.length === 2) {
-                // two corners on each side cuts the tetrahedron in a quad
                 const [a, b] = inside;
                 const [c, d] = outside;
                 pushVertex(a, c);
@@ -97,9 +93,9 @@ export function marchTetrahedra(voxels: Uint8Array, isoValue: number = 100) {
         }
     };
 
-    for (let z = 0; z + CELL_SIZE < DIMENSION; z += CELL_SIZE) {
-        for (let y = 0; y + CELL_SIZE < DIMENSION; y += CELL_SIZE) {
-            for (let x = 0; x + CELL_SIZE < DIMENSION; x += CELL_SIZE) marchCell(x, y, z);
+    for (let z = 0; z + CELL_SIZE < sizeZ; z += CELL_SIZE) {
+        for (let y = 0; y + CELL_SIZE < sizeY; y += CELL_SIZE) {
+            for (let x = 0; x + CELL_SIZE < sizeX; x += CELL_SIZE) marchCell(x, y, z);
         }
     }
 

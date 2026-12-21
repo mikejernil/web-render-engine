@@ -10,13 +10,19 @@ import { marchTetrahedra } from '../../utils/marchTetrahedra';
 
 
 /** Draws the volume's iso-surface as a marching tetrahedra mesh. */
-const MarchingTetrahedraFx = ({ voxels,volumeSettings, wireframe = false, isoValue = 100 }: RenderFxProps) => {
+const MarchingTetrahedraFx = ({
+    voxels,
+    volumeSettings,
+    volumeDimensions,
+    wireframe = false,
+    isoValue = 100,
+}: RenderFxProps) => {
     const surface = useMemo(() => {
-        const { positions, normals } = marchTetrahedra(voxels, isoValue);
+        const { positions, normals } = marchTetrahedra(voxels, isoValue, volumeDimensions);
         return new THREE.BufferGeometry()
             .setAttribute('position', new THREE.BufferAttribute(positions, 3))
             .setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-    }, [voxels, isoValue]);
+    }, [voxels, isoValue, volumeDimensions]);
 
     const uniforms = useMemo(
         () => ({
