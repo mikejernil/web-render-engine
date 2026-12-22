@@ -41,6 +41,7 @@ function App() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [showSamples, setShowSamples] = useState(false);
     const [url, setUrl] = useState('');
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [models, setModels] = useState<Model[]>([]);
     const [selectedModelIndex, setSelectedModelIndex] = useState<number | null>(null);
@@ -238,53 +239,38 @@ function App() {
 
                 {isMenuOpen && (
                     <div
-                        className={`p-3 rounded-xl border backdrop-blur-xl flex flex-col gap-3 overflow-y-auto flex-shrink-0 ${panelBg}`}
-                        style={{ maxHeight: 'calc(100vh - 180px)' }}
+                        className={`p-3 rounded-xl border backdrop-blur-xl flex flex-col gap-2 flex-shrink-0 ${panelBg}`}
+                        style={{ maxHeight: 'calc(100vh - 240px)' }}
                     >
-                        <input
-                            className={`px-3.5 py-2 w-full rounded-lg border border-solid outline-none ${inputStyle}`}
-                            placeholder="Place Url..."
-                            value={url}
-                            onChange={(e) => setUrl(e.target.value)}
-                        />
-
                         <div className="flex gap-2 w-full">
                             <div
-                                className={`h-10 px-4 gap-2 flex items-center justify-center rounded-lg cursor-pointer select-none transition ${buttonBg}`}
-                                onClick={handleLoadUrl}
-                            >
-                                <CloudUploadOutlined />
-                                <span>Load</span>
-                            </div>
-                            <div
-                                className={`flex-1 h-10 p-2 gap-2 flex items-center justify-center rounded-lg cursor-pointer select-none transition ${buttonBg}`}
+                                className={`flex-1 h-10 gap-2 flex items-center justify-center rounded-lg cursor-pointer select-none transition ${buttonBg}`}
                                 onClick={() => setShowSamples(!showSamples)}
                             >
                                 <UploadOutlined />
-                                <span>{showSamples ? 'Hide Samples' : 'Sample Files'}</span>
+                                <span>Sample Files</span>
+                            </div>
+                            <div
+                                className={`flex-1 h-10 gap-2 flex items-center justify-center rounded-lg cursor-pointer select-none transition ${buttonBg}`}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <span>Browse...</span>
                             </div>
                         </div>
 
-                        {showSamples && (
-                            <SampleSelector theme={theme} onSelectSample={handleSelectSample} />
-                        )}
+                        <div className={`py-1 text-center text-sm ${theme === 'dark' ? 'text-white/60' : 'text-black/60'}`}>
+                            {models.length > 0 ? `${models.length} files selected.` : 'No files selected'}
+                        </div>
 
-                        <div className="flex items-center justify-center">
-                            <div
-                                className={`flex-grow h-[1px] mr-2 ${
-                                    theme === 'light' ? 'bg-black/40' : 'bg-white/40'
-                                }`}
-                            />
-                            <span className="text-sm">or</span>
-                            <div
-                                className={`flex-grow h-[1px] ml-2 ${
-                                    theme === 'light' ? 'bg-black/40' : 'bg-white/40'
-                                }`}
-                            />
+                        <div className="overflow-y-auto min-h-0">
+                            {showSamples && (
+                                <SampleSelector theme={theme} onSelectSample={handleSelectSample} />
+                            )}
                         </div>
 
                         <input
-                            className={`w-full block text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:cursor-pointer ${
+                            ref={fileInputRef}
+                            className={`w-full block text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:cursor-pointer hidden ${
                                 theme === 'dark'
                                     ? 'file:bg-white/25 file:text-white text-white/75'
                                     : 'file:bg-black/25 file:text-black/80 text-black/75'
@@ -294,6 +280,24 @@ function App() {
                             accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom"
                             onChange={handleFileUpload}
                         />
+
+                        <div className="flex gap-2 w-full items-center flex-shrink-0 -mt-2">
+                            <input
+                                className={`px-3.5 py-2 rounded-lg border border-solid outline-none ${inputStyle}`}
+                                placeholder="Place Url..."
+                                value={url}
+                                onChange={(e) => setUrl(e.target.value)}
+                                onKeyPress={(e) => e.key === 'Enter' && handleLoadUrl()}
+                                style={{ minWidth: '0' }}
+                            />
+                            <div
+                                className={`w-10 h-10 flex items-center justify-center rounded-lg cursor-pointer select-none transition flex-shrink-0 ${buttonBg}`}
+                                onClick={handleLoadUrl}
+                                title="Load URL"
+                            >
+                                <CloudUploadOutlined />
+                            </div>
+                        </div>
                     </div>
                 )}
 
