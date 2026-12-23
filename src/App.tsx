@@ -22,7 +22,7 @@ import {
     isDicomFilePath,
     isDicomResource,
 } from './utils/dicomLoader';
-import { createVolumeFromNrrdUrl } from './utils/nrrdLoader';
+import { createVolumeFromNrrdUrl, nrrdFilePathCheck } from './utils/nrrdLoader';
 
 import { useTheme } from './context/ThemeContext';
 import { Model, ModelType, SampleModel, VolumeSettings } from './types';
@@ -34,7 +34,7 @@ const getModelType = (path: string): ModelType | null => {
     if (lower.endsWith('.fbx')) return 'fbx';
     if (lower.endsWith('.obj')) return 'obj';
     if (lower.endsWith('.glb') || lower.endsWith('.gltf')) return 'glb';
-    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower) || lower.endsWith('.nrrd')) return 'volume';
+    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower) || nrrdFilePathCheck(lower)) return 'volume';
     return null;
 };
 
@@ -186,6 +186,30 @@ function App() {
             return;
         }
 
+        if (nrrdFilePathCheck(modelUrl)) {
+            try {
+                const nrrdVolume = await createVolumeFromNrrdUrl(modelUrl);
+                //addNrrdVolumeModel(sample.name, nrrdVolume);
+                setVolumeSettings((prev) => ({
+                ...prev,
+                dimensions: nrrdVolume.dimensions,
+                dataFormat: nrrdVolume.dataFormat,
+            }));
+                addModel({
+                    url: nrrdVolume.url,
+                    name: '1Exportedvolume.nrrd',
+                    type: 'volume',
+                    volumeDimensions: nrrdVolume.dimensions,
+                    volumeDataFormat: nrrdVolume.dataFormat,
+                });
+
+            } catch (error) {
+                console.error('Failed to load sample NRRD:', error);
+                alert('Failed to load sample NRRD');
+            }
+            return;
+        }
+
         if (sample.type === 'volume') {
             setVolumeSettings((prev) => ({
                 ...prev,
@@ -291,16 +315,6 @@ function App() {
                             </div>
                         </div>
 
-                        <div
-                            className={`h-10 p-2 gap-2 flex items-center justify-center rounded-lg select-none transition ${
-                                isLoadingNrrd ? 'opacity-50 cursor-not-allowed' : `cursor-pointer ${buttonBg}`
-                            }`}
-                            onClick={isLoadingNrrd ? undefined : handleLoadNrrdSample}
-                            aria-disabled={isLoadingNrrd}
-                        >
-                            <UploadOutlined />
-                            <span>{isLoadingNrrd ? 'Loading NRRD...' : 'Load NRRD Sample'}</span>
-                        </div>
 
                         {showSamples && (
                             <SampleSelector theme={theme} onSelectSample={handleSelectSample} />
