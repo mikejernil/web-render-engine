@@ -189,7 +189,6 @@ function App() {
         if (nrrdFilePathCheck(modelUrl)) {
             try {
                 const nrrdVolume = await createVolumeFromNrrdUrl(modelUrl);
-                //addNrrdVolumeModel(sample.name, nrrdVolume);
                 setVolumeSettings((prev) => ({
                 ...prev,
                 dimensions: nrrdVolume.dimensions,
@@ -197,7 +196,7 @@ function App() {
             }));
                 addModel({
                     url: nrrdVolume.url,
-                    name: '1Exportedvolume.nrrd',
+                    name: modelName,
                     type: 'volume',
                     volumeDimensions: nrrdVolume.dimensions,
                     volumeDataFormat: nrrdVolume.dataFormat,
@@ -342,7 +341,7 @@ function App() {
                             }`}
                             type="file"
                             multiple
-                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom"
+                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom,.nrrd"
                             onChange={handleFileUpload}
                         />
                     </div>

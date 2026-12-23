@@ -130,12 +130,10 @@ const REMOTE_VOLUME_SAMPLES: SampleModel[] = [
 export const SAMPLE_MODELS: SampleModel[] = [
     {
         id: 'vol-nrrd1',
-        name: 'NRRD Sample1',
+        name: 'NRRD Sample',
         type: 'volume',
-        //createUrl: "https://drive.google.com/file/d/1Ygl4Ui6KGES2uPeHV-h41BWmJ7E2k87c/view?usp=drive_link",
         createUrl: () => "/models/1Exportedvolume.nrrd",
         thumbnail: '/Images/NRRD_SampleIcon.webp',                 
-        //'/Images/pikachu.webp',
         volumeDimensions: { x: 551, y: 551, z: 648 },
         volumeDataFormat: 'uint8',
     },
