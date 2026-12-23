@@ -16,36 +16,28 @@ import Viewer from './components/Viewer';
 
 import { INITIAL_VOLUME_SETTINGS } from './utils/clippingBox';
 import {
-    DicomVolumeResult,
     createVolumeFromDicomFiles,
     createVolumeFromDicomUrl,
     isDicomFilePath,
     isDicomResource,
 } from './utils/dicomLoader';
 import {
-    VdbVolumeResult,
     createVolumeFromVdbFile,
     createVolumeFromVdbUrl,
-    isVdbFilePath,
-    isVdbResource,
+    isVdbFile,
 } from './utils/vdbLoader';
 
 import { useTheme } from './context/ThemeContext';
-import { Model, ModelType, SampleModel, VolumeSettings } from './types';
+import { DataFormat, Model, ModelType, SampleModel, VolumeDimensions, VolumeSettings } from './types';
 
-/** Resolves the viewer model type from a file path or URL extension. */
+// Resolve model type from file extension
 const getModelType = (path: string): ModelType | null => {
     const lower = path.toLowerCase();
     if (lower.endsWith('.splat')) return 'splat';
     if (lower.endsWith('.fbx')) return 'fbx';
     if (lower.endsWith('.obj')) return 'obj';
     if (lower.endsWith('.glb') || lower.endsWith('.gltf')) return 'glb';
-    if (
-        lower.endsWith('.raw') ||
-        lower.endsWith('.vol') ||
-        isDicomResource(lower) ||
-        isVdbResource(lower)
-    ) {
+    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower) || isVdbFile(lower)) {
         return 'volume';
     }
     return null;
@@ -70,8 +62,11 @@ function App() {
         setSelectedModelIndex(updatedModels.length - 1);
     };
 
-    /** Syncs volume settings and appends a parsed DICOM or VDB volume to the scene. */
-    const addLoadedVolumeModel = (name: string, volume: DicomVolumeResult | VdbVolumeResult) => {
+    /** Syncs volume settings and appends a parsed DICOM or VDB volume. */
+    const addLoadedVolumeModel = (
+        name: string,
+        volume: { url: string; dimensions: VolumeDimensions; dataFormat: DataFormat },
+    ) => {
         setVolumeSettings((prev) => ({
             ...prev,
             dimensions: volume.dimensions,
@@ -110,7 +105,7 @@ function App() {
 
         // Parse local .vdb files before falling through to generic file loading.
         const file = uploadedFiles[0];
-        if (isVdbFilePath(file.name)) {
+        if (isVdbFile(file.name)) {
             try {
                 const vdbVolume = await createVolumeFromVdbFile(file);
                 addLoadedVolumeModel(file.name, vdbVolume);
@@ -161,8 +156,8 @@ function App() {
             return;
         }
 
-        // Convert remote .vdb files into a dense volume before adding the model.
-        if (isVdbResource(url) || isVdbResource(pathname)) {
+         // Convert remote .vdb files into a dense volume before adding the model.
+        if (isVdbFile(pathname)) {
             try {
                 const vdbVolume = await createVolumeFromVdbUrl(url);
                 addLoadedVolumeModel(modelName, vdbVolume);
@@ -195,18 +190,6 @@ function App() {
             } catch (error) {
                 console.error('Failed to load sample DICOM:', error);
                 alert('Failed to load sample DICOM');
-            }
-            return;
-        }
-
-        // Convert sample .vdb URLs through the same dense volume loader.
-        if (isVdbResource(modelUrl)) {
-            try {
-                const vdbVolume = await createVolumeFromVdbUrl(modelUrl);
-                addLoadedVolumeModel(sample.name, vdbVolume);
-            } catch (error) {
-                console.error('Failed to load sample VDB:', error);
-                alert('Failed to load sample VDB');
             }
             return;
         }

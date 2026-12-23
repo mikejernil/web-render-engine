@@ -13,13 +13,7 @@ export interface VdbVolumeResult {
 }
 
 /** Checks whether a file path ends with `.vdb`. */
-export const isVdbFilePath = (path: string): boolean => path.toLowerCase().endsWith('.vdb');
-
-/** Checks whether a path or URL points to a `.vdb` resource, ignoring query/hash params. */
-export const isVdbResource = (pathOrUrl: string): boolean => {
-    const pathWithoutQuery = pathOrUrl.toLowerCase().split('?')[0].split('#')[0];
-    return isVdbFilePath(pathWithoutQuery);
-};
+export const isVdbFile = (path: string): boolean => path.toLowerCase().endsWith('.vdb');
 
 /** Picks the `density` grid if present, otherwise the first renderable volume grid. */
 const selectRenderableVdbGrid = (grids: Record<string, GridDescriptor>): GridDescriptor | null => {
