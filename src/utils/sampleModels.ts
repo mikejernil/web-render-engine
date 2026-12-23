@@ -129,6 +129,15 @@ const REMOTE_VOLUME_SAMPLES: SampleModel[] = [
 // Built-in sample models mapped to public folder assets
 export const SAMPLE_MODELS: SampleModel[] = [
     {
+        id: 'vol-nrrd1',
+        name: 'NRRD Sample',
+        type: 'volume',
+        createUrl: () => "/models/1Exportedvolume.nrrd",
+        thumbnail: '/Images/NRRD_SampleIcon.webp',                 
+        volumeDimensions: { x: 551, y: 551, z: 648 },
+        volumeDataFormat: 'uint8',
+    },
+    {
         id: 'vol-sphere',
         name: 'Noise Sphere',
         type: 'volume',

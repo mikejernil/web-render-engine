@@ -22,6 +22,7 @@ import {
     isDicomFilePath,
     isDicomResource,
 } from './utils/dicomLoader';
+import { createVolumeFromNrrdUrl, nrrdFilePathCheck } from './utils/nrrdLoader';
 
 import { useTheme } from './context/ThemeContext';
 import { Model, ModelType, SampleModel, VolumeSettings } from './types';
@@ -33,13 +34,14 @@ const getModelType = (path: string): ModelType | null => {
     if (lower.endsWith('.fbx')) return 'fbx';
     if (lower.endsWith('.obj')) return 'obj';
     if (lower.endsWith('.glb') || lower.endsWith('.gltf')) return 'glb';
-    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower)) return 'volume';
+    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower) || nrrdFilePathCheck(lower)) return 'volume';
     return null;
 };
 
 function App() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [showSamples, setShowSamples] = useState(false);
+    const [isLoadingNrrd, setIsLoadingNrrd] = useState(false);
     const [url, setUrl] = useState('');
 
     const [models, setModels] = useState<Model[]>([]);
@@ -71,6 +73,30 @@ function App() {
             volumeDimensions: dicomVolume.dimensions,
             volumeDataFormat: dicomVolume.dataFormat,
         });
+    };
+
+    const handleLoadNrrdSample = async () => {
+        setIsLoadingNrrd(true);
+        try {
+            const nrrdVolume = await createVolumeFromNrrdUrl('/models/1Exportedvolume.nrrd');
+            setVolumeSettings((prev) => ({
+                ...prev,
+                dimensions: nrrdVolume.dimensions,
+                dataFormat: nrrdVolume.dataFormat,
+            }));
+            addModel({
+                url: nrrdVolume.url,
+                name: '1Exportedvolume.nrrd',
+                type: 'volume',
+                volumeDimensions: nrrdVolume.dimensions,
+                volumeDataFormat: nrrdVolume.dataFormat,
+            });
+        } catch (error) {
+            console.error('Failed to load NRRD sample:', error);
+            alert('Failed to load NRRD sample');
+        } finally {
+            setIsLoadingNrrd(false);
+        }
     };
 
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -156,6 +182,29 @@ function App() {
             } catch (error) {
                 console.error('Failed to load sample DICOM:', error);
                 alert('Failed to load sample DICOM');
+            }
+            return;
+        }
+
+        if (nrrdFilePathCheck(modelUrl)) {
+            try {
+                const nrrdVolume = await createVolumeFromNrrdUrl(modelUrl);
+                setVolumeSettings((prev) => ({
+                ...prev,
+                dimensions: nrrdVolume.dimensions,
+                dataFormat: nrrdVolume.dataFormat,
+            }));
+                addModel({
+                    url: nrrdVolume.url,
+                    name: modelName,
+                    type: 'volume',
+                    volumeDimensions: nrrdVolume.dimensions,
+                    volumeDataFormat: nrrdVolume.dataFormat,
+                });
+
+            } catch (error) {
+                console.error('Failed to load sample NRRD:', error);
+                alert('Failed to load sample NRRD');
             }
             return;
         }
@@ -265,6 +314,7 @@ function App() {
                             </div>
                         </div>
 
+
                         {showSamples && (
                             <SampleSelector theme={theme} onSelectSample={handleSelectSample} />
                         )}
@@ -291,7 +341,7 @@ function App() {
                             }`}
                             type="file"
                             multiple
-                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom"
+                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom,.nrrd"
                             onChange={handleFileUpload}
                         />
                     </div>
