@@ -3,12 +3,20 @@ import * as THREE from 'three';
 import { VolumeDimensions } from '../types';
 import { CELL_SIZE, CUBE_CORNERS, CUBE_TETRAHEDRA, DIMENSION } from './constants';
 
+/** Makes a buffer twice as big, keeping what is in it. */
 const growBuffer = (buffer: Float32Array) => {
     const expandedBuffer = new Float32Array(buffer.length * 2);
     expandedBuffer.set(buffer);
     return expandedBuffer;
 };
 
+/**
+ * Pulls the iso-surface out of a volume as a plain triangle list.
+ * @param voxels One byte per voxel, `dimensions.x * y * z` total, x running fastest.
+ * @param isoValue The isovalue to extract the surface at.
+ * @param dimensions Voxel grid dimensions; defaults to `DIMENSION^3`.
+ * @returns Position and normal of every vertex, three floats each, in two arrays.
+ */
 export function marchTetrahedra(
     voxels: Uint8Array,
     isoValue: number = 100,
@@ -21,6 +29,7 @@ export function marchTetrahedra(
     const position = new THREE.Vector3();
     const normal = new THREE.Vector3();
 
+    // room for 1M vertices to start with, doubled whenever it fills up
     let positions = new Float32Array(3 * 1024 * 1024);
     let normals = new Float32Array(positions.length);
     let used = 0;
@@ -32,8 +41,10 @@ export function marchTetrahedra(
         return voxels[clampedX + clampedY * sizeX + clampedZ * sizeX * sizeY];
     };
 
+    // adds the point where the surface crosses the edge between two corners
     const pushVertex = (a: number, b: number) => {
         const t = (isoValue - values[a]) / (values[b] - values[a]);
+        // voxel centres sit half a voxel in, matching the ray marched cube
         position.lerpVectors(corners[a], corners[b], t).addScalar(0.5);
         position.set(
             position.x / sizeX - 0.5,
@@ -58,6 +69,7 @@ export function marchTetrahedra(
             if (values[i] <= isoValue) insideCount++;
         });
 
+        // the surface can't pass through a cell that is fully on one side of it
         if (insideCount === 0 || insideCount === CUBE_CORNERS.length) return;
 
         CUBE_CORNERS.forEach(([dx, dy, dz], i) => {
@@ -77,6 +89,7 @@ export function marchTetrahedra(
             const outside = tetrahedron.filter((corner) => values[corner] > isoValue);
 
             if (inside.length === 2) {
+                // two corners on each side cuts the tetrahedron in a quad
                 const [a, b] = inside;
                 const [c, d] = outside;
                 pushVertex(a, c);

@@ -33,7 +33,7 @@ import {
 import { useTheme } from './context/ThemeContext';
 import { Model, ModelType, SampleModel, VolumeSettings } from './types';
 
-// Resolve model type from file extension
+/** Resolves the viewer model type from a file path or URL extension. */
 const getModelType = (path: string): ModelType | null => {
     const lower = path.toLowerCase();
     if (lower.endsWith('.splat')) return 'splat';
@@ -70,6 +70,7 @@ function App() {
         setSelectedModelIndex(updatedModels.length - 1);
     };
 
+    /** Syncs volume settings and appends a parsed DICOM or VDB volume to the scene. */
     const addLoadedVolumeModel = (name: string, volume: DicomVolumeResult | VdbVolumeResult) => {
         setVolumeSettings((prev) => ({
             ...prev,
@@ -107,6 +108,7 @@ function App() {
             return;
         }
 
+        // Parse local .vdb files before falling through to generic file loading.
         const file = uploadedFiles[0];
         if (isVdbFilePath(file.name)) {
             try {
@@ -159,6 +161,7 @@ function App() {
             return;
         }
 
+        // Convert remote .vdb files into a dense volume before adding the model.
         if (isVdbResource(url) || isVdbResource(pathname)) {
             try {
                 const vdbVolume = await createVolumeFromVdbUrl(url);
@@ -196,6 +199,7 @@ function App() {
             return;
         }
 
+        // Convert sample .vdb URLs through the same dense volume loader.
         if (isVdbResource(modelUrl)) {
             try {
                 const vdbVolume = await createVolumeFromVdbUrl(modelUrl);

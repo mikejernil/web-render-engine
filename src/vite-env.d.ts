@@ -9,17 +9,13 @@ declare module 'openvdb' {
         z: number;
     }
 
-    export interface VdbBox3 {
-        min: VdbVector3;
-        max: VdbVector3;
-    }
-
     export interface GridDescriptor {
-        name?: string;
         uniqueName: string;
+        isSkipped: boolean;
+        root?: unknown;
         isLevelSet(): boolean;
         isPointData(): boolean;
-        evalActiveVoxelBoundingBox(): VdbBox3 | null;
+        evalActiveVoxelBoundingBox(): [VdbVector3, VdbVector3] | null;
         getValue(position: VdbVector3): unknown;
     }
 
