@@ -22,7 +22,7 @@ import {
     isDicomFilePath,
     isDicomResource,
 } from './utils/dicomLoader';
-import { createVolumeFromNrrdUrl, nrrdFilePathCheck } from './utils/nrrdLoader';
+import { createVolumeDataFromNrrdFile, createVolumeFromNrrdUrl, nrrdFilePathCheck } from './utils/nrrdLoader';
 
 import { useTheme } from './context/ThemeContext';
 import { Model, ModelType, SampleModel, VolumeSettings } from './types';
@@ -117,6 +117,35 @@ function App() {
                 alert('Failed to parse DICOM file(s)');
             }
             return;
+        }
+
+        // FOR NRRD
+        const nrrdFiles = uploadedFiles.filter((file) => nrrdFilePathCheck(file.name));
+        {
+            if (nrrdFiles.length >0)
+            {
+                try {
+                    const nrrdVolume = await createVolumeDataFromNrrdFile(nrrdFiles[0]);
+                    // Like addDicomVolumeModel(displayName, dicomVolume);
+                    setVolumeSettings((prev) => ({
+                    ...prev,
+                    dimensions: nrrdVolume.dimensions,
+                    dataFormat: nrrdVolume.dataFormat,
+                    }));
+                    addModel({
+                        url: nrrdVolume.url,
+                        name: '1Exportedvolume.nrrd',
+                        type: 'volume',
+                        volumeDimensions: nrrdVolume.dimensions,
+                        volumeDataFormat: nrrdVolume.dataFormat,
+                    });
+
+                } catch (error) {
+                    console.error('Failed to load sample NRRD:', error);
+                    alert('Failed to load sample NRRD');
+                }
+                return;
+            }
         }
 
         const file = uploadedFiles[0];
