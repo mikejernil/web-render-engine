@@ -196,7 +196,7 @@ function App() {
             }));
                 addModel({
                     url: nrrdVolume.url,
-                    name: modelName,
+                    name: '1Exportedvolume.nrrd',
                     type: 'volume',
                     volumeDimensions: nrrdVolume.dimensions,
                     volumeDataFormat: nrrdVolume.dataFormat,
