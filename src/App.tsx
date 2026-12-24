@@ -41,7 +41,6 @@ const getModelType = (path: string): ModelType | null => {
 function App() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [showSamples, setShowSamples] = useState(false);
-    // // const [isLoadingNrrd, setIsLoadingNrrd] = useState(false);
     const [url, setUrl] = useState('');
 
     const [models, setModels] = useState<Model[]>([]);
@@ -92,23 +91,6 @@ function App() {
         });
     };
 
-    // // const handleLoadNrrdSample = async () => {
-    // //     setIsLoadingNrrd(true);
-    // //     try {
-    // //         const nrrdVolume = await createVolumeFromNrrdUrl('/models/1Exportedvolume.nrrd');
-    // //         setVolumeSettings((prev) => ({
-    // //             ...prev,
-    // //             dimensions: nrrdVolume.dimensions,
-    // //             dataFormat: nrrdVolume.dataFormat,
-    // //         }));
-    // //         addNrrdVolumeModel('1Exportedvolume.nrrd', nrrdVolume);
-    // //     } catch (error) {
-    // //         console.error('Failed to load NRRD sample:', error);
-    // //         alert('Failed to load NRRD sample');
-    // //     } finally {
-    // //         setIsLoadingNrrd(false);
-    // //     }
-    // // };
 
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const uploadedFiles = Array.from(event.target.files ?? []);
@@ -137,13 +119,10 @@ function App() {
             {
                 try {
                     const nrrdVolume = await createVolumeDataFromNrrdFile(nrrdFiles[0]);
-                    // Like addDicomVolumeModel(displayName, dicomVolume);
-                    setVolumeSettings((prev) => ({
-                    ...prev,
-                    dimensions: nrrdVolume.dimensions,
-                    dataFormat: nrrdVolume.dataFormat,
-                    }));
-                    addNrrdVolumeModel('1Exportedvolume.nrrd', nrrdVolume);
+                    const displayName = nrrdFiles.length > 1
+                        ? `${nrrdFiles[0].name} (${nrrdFiles.length} slices)`
+                        : nrrdFiles[0].name;
+                    addNrrdVolumeModel(displayName, nrrdVolume);
                 } catch (error) {
                     console.error('Failed to load sample NRRD:', error);
                     alert('Failed to load sample NRRD');
@@ -222,19 +201,7 @@ function App() {
         if (nrrdFilePathCheck(modelUrl)) {
             try {
                 const nrrdVolume = await createVolumeFromNrrdUrl(modelUrl);
-                setVolumeSettings((prev) => ({
-                ...prev,
-                dimensions: nrrdVolume.dimensions,
-                dataFormat: nrrdVolume.dataFormat,
-            }));
-                addModel({
-                    url: nrrdVolume.url,
-                    name: '1Exportedvolume.nrrd',
-                    type: 'volume',
-                    volumeDimensions: nrrdVolume.dimensions,
-                    volumeDataFormat: nrrdVolume.dataFormat,
-                });
-
+                addNrrdVolumeModel(sample.name,nrrdVolume);
             } catch (error) {
                 console.error('Failed to load sample NRRD:', error);
                 alert('Failed to load sample NRRD');
