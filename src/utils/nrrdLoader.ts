@@ -1,11 +1,8 @@
-//import { NRRDLoader_ } from 'three/examples/jsm/loaders/NRRDLoader';
-
 
 import { NRRDLoader } from 'three/examples/jsm/loaders/NRRDLoader';
 
 import { DataFormat, VolumeDimensions } from '../types';
 import { DIMENSION, VOXEL_COUNT } from './constants';
-
 
 const MAX_UINT8_VALUE = 255;
 

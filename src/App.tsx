@@ -114,22 +114,21 @@ function App() {
 
         // FOR NRRD
         const nrrdFiles = uploadedFiles.filter((file) => nrrdFilePathCheck(file.name));
+        if (nrrdFiles.length >0)
         {
-            if (nrrdFiles.length >0)
-            {
-                try {
-                    const nrrdVolume = await createVolumeDataFromNrrdFile(nrrdFiles[0]);
-                    const displayName = nrrdFiles.length > 1
-                        ? `${nrrdFiles[0].name} (${nrrdFiles.length} slices)`
-                        : nrrdFiles[0].name;
-                    addNrrdVolumeModel(displayName, nrrdVolume);
-                } catch (error) {
-                    console.error('Failed to load sample NRRD:', error);
-                    alert('Failed to load sample NRRD');
-                }
-                return;
+            try {
+                const nrrdVolume = await createVolumeDataFromNrrdFile(nrrdFiles[0]);
+                const displayName = nrrdFiles.length > 1
+                    ? `${nrrdFiles[0].name} (${nrrdFiles.length} slices)`
+                    : nrrdFiles[0].name;
+                addNrrdVolumeModel(displayName, nrrdVolume);
+            } catch (error) {
+                console.error('Failed to load sample NRRD:', error);
+                alert('Failed to load sample NRRD');
             }
+            return;
         }
+        
 
         const file = uploadedFiles[0];
         const type = getModelType(file.name);
@@ -168,6 +167,20 @@ function App() {
             } catch (error) {
                 console.error('Failed to load DICOM URL:', error);
                 alert('Failed to load DICOM from URL');
+            }
+            return;
+        }
+
+        // for NRRD:
+        if (nrrdFilePathCheck(url) || nrrdFilePathCheck(pathname))
+        {
+            try{
+                const nrrdVolume = await createVolumeFromNrrdUrl(url);
+                addNrrdVolumeModel(modelName, nrrdVolume);
+            }
+            catch (error) {
+                console.error('Failed to load NRRD URL:', error);
+                alert('Failed to load NRRD from URL');
             }
             return;
         }
