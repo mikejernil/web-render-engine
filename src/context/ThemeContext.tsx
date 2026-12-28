@@ -1,4 +1,4 @@
-import { ReactNode, createContext, useContext, useState } from 'react';
+import { FC, ReactNode, createContext, useContext, useState } from 'react';
 
 type Theme = 'light' | 'dark';
 interface ThemeContextProps {
@@ -7,7 +7,7 @@ interface ThemeContextProps {
 }
 const ThemeContext = createContext<ThemeContextProps | undefined>(undefined);
 
-const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+const ThemeProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const [theme, setTheme] = useState<Theme>('light');
 
     function toggleTheme() {

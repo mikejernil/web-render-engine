@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 
-import { ClippingBoxFaces, VolumeSettings } from '../types';
+import { ClippingBoxFaces, VolumeSettings, VolumeTimelineSettings } from '../types';
 
 /** Default [-1, 1] face bounds. */
 export const INITIAL_CLIPPING_BOX_FACES: ClippingBoxFaces = {
@@ -10,6 +10,14 @@ export const INITIAL_CLIPPING_BOX_FACES: ClippingBoxFaces = {
     yPlusTopFace: 1.0,
     zMinusBackFace: -1.0,
     zPlusFrontFace: 1.0,
+};
+
+/** Default volume timeline state. */
+export const INITIAL_TIMELINE_SETTINGS: VolumeTimelineSettings = {
+    currentFrame: 0,
+    totalFrames: 200,
+    isPlaying: false,
+    loop: false,
 };
 
 /** Default volume settings. */
@@ -24,6 +32,7 @@ export const INITIAL_VOLUME_SETTINGS: VolumeSettings = {
     densityThreshold: 0.05,
     opacity: 1.0,
     colorMap: 'grayscale',
+    timeline: { ...INITIAL_TIMELINE_SETTINGS },
 };
 
 /** 12 edge index pairs for a cube. */
