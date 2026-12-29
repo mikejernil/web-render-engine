@@ -33,11 +33,9 @@ export const createVolumeFromNrrdUrl = async (
     const response = await fetch(url);
 
     if (!response.ok){
-        console.log("Failed to lad NRRD File: ",response.statusText);
-    }else
-    {
-        console.log(" NNRD file loaded successfully.");
+        throw new Error(`Failed to load NRRD File. HTTP Status: ${response.status} ${response.statusText}`);
     }
+    console.log("NRRD File Loaded Successfully.");
 
     const buffer = await response.arrayBuffer();
 
