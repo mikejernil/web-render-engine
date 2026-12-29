@@ -22,7 +22,12 @@ import {
     isDicomFilePath,
     isDicomResource,
 } from './utils/dicomLoader';
-import { createVolumeDataFromNrrdFile, createVolumeFromNrrdUrl, nrrdFilePathCheck } from './utils/nrrdLoader';
+import {
+    createVolumeDataFromNrrdFile,
+    createVolumeFromNrrdUrl,
+    nrrdFilePathCheck,
+    type NrrdVolumeResult
+} from './utils/nrrdLoader';
 
 import { useTheme } from './context/ThemeContext';
 import { Model, ModelType, SampleModel, VolumeSettings } from './types';
