@@ -51,6 +51,7 @@ function App() {
     const [models, setModels] = useState<Model[]>([]);
     const [selectedModelIndex, setSelectedModelIndex] = useState<number | null>(null);
     const [volumeSettings, setVolumeSettings] = useState<VolumeSettings>(INITIAL_VOLUME_SETTINGS);
+    type VolumeResult = DicomVolumeResult | NrrdVolumeResult;
 
     const addModel = (newModel: Model) => {
         const modelWithId = {
@@ -62,40 +63,22 @@ function App() {
         setSelectedModelIndex(updatedModels.length - 1);
     };
 
-    const addDicomVolumeModel = (name: string, dicomVolume: DicomVolumeResult) => {
+    const addNewVolumeModel = (name: string, newVolume: VolumeResult) => {
         setVolumeSettings((prev) => ({
             ...prev,
-            dimensions: dicomVolume.dimensions,
-            dataFormat: dicomVolume.dataFormat,
+            dimensions: newVolume.dimensions,
+            dataFormat: newVolume.dataFormat,
         }));
 
         addModel({
             id: '',
-            url: dicomVolume.url,
+            url: newVolume.url,
             name,
             type: 'volume',
-            volumeDimensions: dicomVolume.dimensions,
-            volumeDataFormat: dicomVolume.dataFormat,
+            volumeDimensions: newVolume.dimensions,
+            volumeDataFormat: newVolume.dataFormat,
         });
     };
-
-    const addNrrdVolumeModel = (name: string, nrrdVolume: NrrdVolumeResult) => {
-        setVolumeSettings((prev) => ({
-            ...prev,
-            dimensions: nrrdVolume.dimensions,
-            dataFormat: nrrdVolume.dataFormat,
-        }));
-
-        addModel({
-            id: '',
-            url: nrrdVolume.url,
-            name,
-            type: 'volume',
-            volumeDimensions: nrrdVolume.dimensions,
-            volumeDataFormat: nrrdVolume.dataFormat,
-        });
-    };
-
 
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const uploadedFiles = Array.from(event.target.files ?? []);
@@ -109,7 +92,7 @@ function App() {
                     dicomFiles.length > 1
                         ? `${dicomFiles[0].name} (${dicomFiles.length} slices)`
                         : dicomFiles[0].name;
-                addDicomVolumeModel(displayName, dicomVolume);
+                addNewVolumeModel(displayName, dicomVolume);
             } catch (error) {
                 console.error('Failed to parse DICOM files:', error);
                 alert('Failed to parse DICOM file(s)');
@@ -126,7 +109,7 @@ function App() {
                 const displayName = nrrdFiles.length > 1
                     ? `${nrrdFiles[0].name} (${nrrdFiles.length} slices)`
                     : nrrdFiles[0].name;
-                addNrrdVolumeModel(displayName, nrrdVolume);
+                addNewVolumeModel(displayName, nrrdVolume);
             } catch (error) {
                 console.error('Failed to load sample NRRD:', error);
                 alert('Failed to load sample NRRD');
@@ -168,7 +151,7 @@ function App() {
         if (isDicomResource(url) || isDicomResource(pathname)) {
             try {
                 const dicomVolume = await createVolumeFromDicomUrl(url);
-                addDicomVolumeModel(modelName, dicomVolume);
+                addNewVolumeModel(modelName, dicomVolume);
             } catch (error) {
                 console.error('Failed to load DICOM URL:', error);
                 alert('Failed to load DICOM from URL');
@@ -181,7 +164,7 @@ function App() {
         {
             try{
                 const nrrdVolume = await createVolumeFromNrrdUrl(url);
-                addNrrdVolumeModel(modelName, nrrdVolume);
+                addNewVolumeModel(modelName, nrrdVolume);
             }
             catch (error) {
                 console.error('Failed to load NRRD URL:', error);
@@ -208,7 +191,7 @@ function App() {
         if (isDicomResource(modelUrl)) {
             try {
                 const dicomVolume = await createVolumeFromDicomUrl(modelUrl);
-                addDicomVolumeModel(sample.name, dicomVolume);
+                addNewVolumeModel(sample.name, dicomVolume);
             } catch (error) {
                 console.error('Failed to load sample DICOM:', error);
                 alert('Failed to load sample DICOM');
@@ -219,7 +202,7 @@ function App() {
         if (nrrdFilePathCheck(modelUrl)) {
             try {
                 const nrrdVolume = await createVolumeFromNrrdUrl(modelUrl);
-                addNrrdVolumeModel(sample.name,nrrdVolume);
+                addNewVolumeModel(sample.name, nrrdVolume);
             } catch (error) {
                 console.error('Failed to load sample NRRD:', error);
                 alert('Failed to load sample NRRD');
