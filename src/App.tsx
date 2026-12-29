@@ -71,13 +71,12 @@ function App() {
         }));
 
         addModel({
-            id: '',
             url: newVolume.url,
             name,
             type: 'volume',
             volumeDimensions: newVolume.dimensions,
             volumeDataFormat: newVolume.dataFormat,
-        });
+        }as Model);
     };
 
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
