@@ -134,7 +134,6 @@ export const SAMPLE_MODELS: SampleModel[] = [
         type: 'volume',
         createUrl: () => "/models/1Exportedvolume.nrrd",
         thumbnail: '/Images/NRRD_SampleIcon.webp',                 
-        volumeDimensions: { x: 551, y: 551, z: 648 },
         volumeDataFormat: 'uint8',
     },
     {
