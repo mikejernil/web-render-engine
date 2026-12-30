@@ -61,9 +61,6 @@ export const createVolumeFromNrrdBuffer = async (
         console.log("NRRD voxel count does not match dimensions.");    
     }
 
-    console.log(" width : ",width);
-    console.log(" height : ",height);
-    console.log(" depth : ",depth);
 
     let minValue = Infinity;
     let maxValue = -Infinity;
@@ -87,8 +84,6 @@ export const createVolumeFromNrrdBuffer = async (
 
     const range = maxValue - minValue;
     
-    console.log(" VOXEL_COUNT : ",VOXEL_COUNT);
-    console.log(" range : ",range);
 
     const voxels = new Uint8Array(VOXEL_COUNT);
 
