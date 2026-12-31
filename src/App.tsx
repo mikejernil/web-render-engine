@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createXRStore } from '@react-three/xr';
 
 import {
     CloudUploadOutlined,
@@ -13,6 +14,7 @@ import Screenshot from './components/Screenshot';
 import Socials from './components/Socials';
 import ThemeSwitch from './components/ThemeSwitch';
 import Viewer from './components/Viewer';
+import XrModeToggle, { XrMode } from './components/XrModeToggle';
 
 import { INITIAL_VOLUME_SETTINGS } from './utils/clippingBox';
 import {
@@ -41,6 +43,14 @@ const getModelType = (path: string): ModelType | null => {
         return 'volume';
     }
     return null;
+};
+
+const xrStore = createXRStore();
+
+const toXrMode = (sessionMode: string | null | undefined): XrMode => {
+    if (sessionMode === 'immersive-vr') return 'vr';
+    if (sessionMode === 'immersive-ar') return 'ar';
+    return '3d';
 };
 
 function App() {
@@ -233,8 +243,52 @@ function App() {
         setModels(updatedModels);
     };
 
-    const { theme } = useTheme();
+   const { theme } = useTheme();
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const [xrMode, setXrMode] = useState<XrMode>('3d');
+    const isSwitchingXrRef = useRef(false);
+
+    useEffect(() => {
+        setXrMode(toXrMode(xrStore.getState().mode));
+        return xrStore.subscribe((state) => {
+            setXrMode(toXrMode(state.mode));
+        });
+    }, []);
+
+    const handleXrModeChange = async (selectedMode: XrMode) => {
+        if (isSwitchingXrRef.current) return;
+        const nextMode: XrMode = selectedMode === xrMode ? '3d' : selectedMode;
+        const activeSession = xrStore.getState().session;
+
+        isSwitchingXrRef.current = true;
+        try {
+            if (nextMode === '3d') {
+                await activeSession?.end();
+                return;
+            }
+
+            if (!navigator.xr) {
+                alert(`${nextMode.toUpperCase()} requires a WebXR browser over HTTPS.`);
+                return;
+            }
+
+            if (activeSession) {
+                await activeSession.end();
+            }
+
+            const session =
+                nextMode === 'vr' ? await xrStore.enterVR() : await xrStore.enterAR();
+
+            if (!session) {
+                alert(`${nextMode.toUpperCase()} is not supported on this device.`);
+            }
+        } catch (error) {
+            console.error(`Failed to start ${nextMode.toUpperCase()} mode:`, error);
+            alert(`Failed to start ${nextMode.toUpperCase()} mode.`);
+        } finally {
+            isSwitchingXrRef.current = false;
+        }
+    };
 
     const selectedModel = selectedModelIndex !== null ? models[selectedModelIndex] : null;
     const isVolumeFocused = selectedModel?.type === 'volume';
@@ -344,7 +398,12 @@ function App() {
                 />
             </div>
 
-            <div className="fixed top-2 right-2 z-10 flex gap-2">
+            <div className="fixed top-2 right-2 z-10 flex items-center gap-2">
+                <XrModeToggle
+                    xrMode={xrMode}
+                    onChangeMode={handleXrModeChange}
+                    theme={theme}
+                />
                 <ThemeSwitch />
                 <Screenshot canvasRef={canvasRef} theme={theme} />
             </div>
@@ -363,6 +422,8 @@ function App() {
                 volumeSettings={volumeSettings}
                 selectedModelIndex={selectedModelIndex}
                 onSelectModel={setSelectedModelIndex}
+                xrStore={xrStore}
+                xrMode={xrMode}
             />
             <Socials />
         </>
