@@ -13,7 +13,97 @@ export interface VdbVolumeResult {
 }
 
 /** Checks whether a file path ends with `.vdb`. */
+// Store uploaded VDB sequence files
+const localSequenceCache: Map<string, File[]> = new Map();
+
+// Cache parsed frames for smooth playback
+interface FrameCache {
+    frameIndex: number;
+    data: Uint8Array;
+}
+const frameDataCache: FrameCache[] = [];
+const MAX_CACHED_FRAMES = 5;
+
+export const storeLocalSequence = (key: string, files: File[]): void => {
+    localSequenceCache.set(key, files);
+};
+
+export const getLocalSequenceFrame = (key: string, frameIndex: number): File | undefined => {
+    const files = localSequenceCache.get(key);
+    if (!files || frameIndex >= files.length) return undefined;
+    return files[frameIndex];
+};
+
+export const getCachedFrame = (frameIndex: number): Uint8Array | null => {
+    const cached = frameDataCache.find((f) => f.frameIndex === frameIndex);
+    if (cached) {
+        // Move to end so it stays in cache longer
+        frameDataCache.splice(frameDataCache.indexOf(cached), 1);
+        frameDataCache.push(cached);
+        return cached.data;
+    }
+    return null;
+};
+
+export const cacheFrame = (frameIndex: number, data: Uint8Array): void => {
+    // Remove if already cached
+    const existing = frameDataCache.findIndex((f) => f.frameIndex === frameIndex);
+    if (existing >= 0) {
+        frameDataCache.splice(existing, 1);
+    }
+
+    frameDataCache.push({ frameIndex, data });
+
+    // Drop oldest when full
+    while (frameDataCache.length > MAX_CACHED_FRAMES) {
+        frameDataCache.shift();
+    }
+};
+
+export const clearFrameCache = (): void => {
+    frameDataCache.length = 0;
+};
+
 export const isVdbFile = (path: string): boolean => path.toLowerCase().endsWith('.vdb');
+
+export const detectSequencePattern = (url: string): { frameNumber: number; baseUrl: string; digitCount: number } | null => {
+    const sequencePattern = /(.*)_(\d+)\.vdb$/i;
+    const match = url.toLowerCase().match(sequencePattern);
+    
+    if (!match) return null;
+    
+    const baseUrl = match[1];
+    const frameStr = match[2];
+    const frameNumber = parseInt(frameStr, 10);
+    const digitCount = frameStr.length;
+    
+    return { frameNumber, baseUrl, digitCount };
+};
+
+export const generateFrameUrl = (baseUrl: string, frameNumber: number, digitCount: number = 4): string => {
+    const paddedFrame = String(frameNumber).padStart(digitCount, '0');
+    return `${baseUrl}_${paddedFrame}.vdb`;
+};
+
+export const countSequenceFrames = async (baseUrl: string, digitCount: number = 4, maxFrames: number = 300): Promise<number> => {
+    let frameCount = 0;
+    
+    for (let i = 0; i < maxFrames; i++) {
+        const frameUrl = generateFrameUrl(baseUrl, i, digitCount);
+        try {
+            const response = await fetch(frameUrl);
+            if (response.ok) {
+                frameCount = i + 1;
+            } else {
+                break;
+            }
+        } catch (error) {
+            break;
+        }
+    }
+    
+    return frameCount;
+};
 
 /** Picks the `density` grid if present, otherwise the first renderable volume grid. */
 const selectRenderableVdbGrid = (grids: Record<string, GridDescriptor>): GridDescriptor | null => {
@@ -108,10 +198,18 @@ const sampleGridToNormalizedUint8Volume = (grid: GridDescriptor): Uint8Array => 
 /**
  * Loads a `.vdb` URL and converts its primary grid to a blob-backed uint8 volume.
  * @param url Direct URL or object URL to the `.vdb` file.
+ * @param frameNumber Optional frame number for sequences (default 0 for single frame)
  * @returns Blob URL, cubic dimensions, and `uint8` format metadata.
  */
-export const createVolumeFromVdbUrl = async (url: string): Promise<VdbVolumeResult> => {
-    const reader = await loadVDB(url);
+export const createVolumeFromVdbUrl = async (url: string, frameNumber: number = 0): Promise<VdbVolumeResult> => {
+    const sequencePattern = detectSequencePattern(url);
+    let finalUrl = url;
+    
+    if (frameNumber > 0 && sequencePattern) {
+        finalUrl = generateFrameUrl(sequencePattern.baseUrl, frameNumber, sequencePattern.digitCount);
+    }
+    
+    const reader = await loadVDB(finalUrl);
     const grid = selectRenderableVdbGrid(reader.grids);
     if (!grid) {
         throw new Error('No renderable volume grid found in VDB file.');

@@ -18,6 +18,7 @@ import { Canvas, useLoader } from '@react-three/fiber';
 
 import { useTheme } from '../context/ThemeContext';
 import { Model, VolumeSettings } from '../types';
+import { getLocalSequenceFrame, createVolumeFromVdbFile, getCachedFrame, cacheFrame } from '../utils/vdbLoader';
 import Skybox from './Skybox';
 import VolumetricRenderer from './VolumetricRenderer';
 
@@ -161,9 +162,76 @@ function VolumeModel({
     isSelected: boolean;
     onProgress: (text: string | null) => void;
 }) {
+    const [localFrameData, setLocalFrameData] = useState<Uint8Array | null>(null);
+
+    // Handle local VDB sequences with caching
+    useEffect(() => {
+        if (model.sequenceUrl?.startsWith('local-') && volumeSettings.timeline) {
+            const currentFrame = volumeSettings.timeline.currentFrame;
+            
+            const cached = getCachedFrame(currentFrame);
+            if (cached) {
+                setLocalFrameData(cached);
+                return;
+            }
+
+            const frameFile = getLocalSequenceFrame(model.sequenceUrl, currentFrame);
+            if (frameFile) {
+                createVolumeFromVdbFile(frameFile)
+                    .then((volume) => {
+                        fetch(volume.url)
+                            .then((r) => r.arrayBuffer())
+                            .then((buf) => {
+                                const data = new Uint8Array(buf);
+                                cacheFrame(currentFrame, data);
+                                setLocalFrameData(data);
+                            })
+                            .catch((e) => console.error('Failed to load local frame:', e));
+                    })
+                    .catch((e) => console.error('Failed to parse local VDB frame:', e));
+            }
+        }
+    }, [model.sequenceUrl, volumeSettings.timeline?.currentFrame]);
+
+    // Handle remote VDB sequences - construct frame URL
+    let currentFrameUrl = model.url;
+    if (model.sequenceUrl && !model.sequenceUrl.startsWith('local-') && volumeSettings.timeline.currentFrame > 0) {
+        const baseMatch = model.sequenceUrl.match(/(.*)_(\d+)\.vdb$/i);
+        if (baseMatch) {
+            const baseUrl = baseMatch[1];
+            const originalFrameStr = baseMatch[2];
+            const digitCount = originalFrameStr.length;
+            const frameNum = volumeSettings.timeline.currentFrame;
+            const paddedFrame = String(frameNum).padStart(digitCount, '0');
+            currentFrameUrl = `${baseUrl}_${paddedFrame}.vdb`;
+        }
+    }
+
+    // Local sequences use cached frame data
+    if (model.sequenceUrl?.startsWith('local-')) {
+        const volumeData = localFrameData;
+        const dimensions = isSelected
+            ? volumeSettings.dimensions
+            : (model.volumeDimensions ?? volumeSettings.dimensions);
+
+        return (
+            <>
+                {volumeData && (
+                    <VolumetricRenderer
+                        volumeData={volumeData}
+                        volumeSettings={volumeSettings}
+                        volumeDimensions={dimensions}
+                        isSelected={isSelected}
+                    />
+                )}
+            </>
+        );
+    }
+
+    // Remote sequences and regular volumes use FileLoader
     const buffer = useLoader(
         FileLoader,
-        model.url,
+        currentFrameUrl,
         (loader) => (loader as FileLoader).setResponseType('arraybuffer'),
         (e) => {
             const loaded = (e.loaded / 1048576).toFixed(1);

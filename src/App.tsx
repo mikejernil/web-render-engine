@@ -25,6 +25,9 @@ import {
     createVolumeFromVdbFile,
     createVolumeFromVdbUrl,
     isVdbFile,
+    detectSequencePattern,
+    countSequenceFrames,
+    storeLocalSequence,
 } from './utils/vdbLoader';
 
 import { useTheme } from './context/ThemeContext';
@@ -67,11 +70,20 @@ function App() {
     const addLoadedVolumeModel = (
         name: string,
         volume: { url: string; dimensions: VolumeDimensions; dataFormat: DataFormat },
+        totalFrames?: number,
+        sequenceUrl?: string,
     ) => {
         setVolumeSettings((prev) => ({
             ...prev,
             dimensions: volume.dimensions,
             dataFormat: volume.dataFormat,
+            ...(totalFrames && {
+                timeline: {
+                    ...prev.timeline,
+                    totalFrames,
+                    currentFrame: 0,
+                },
+            }),
         }));
 
         addModel({
@@ -81,6 +93,7 @@ function App() {
             type: 'volume',
             volumeDimensions: volume.dimensions,
             volumeDataFormat: volume.dataFormat,
+            sequenceUrl,
         });
     };
 
@@ -104,12 +117,20 @@ function App() {
             return;
         }
 
-        // Parse local .vdb files before falling through to generic file loading.
-        const file = uploadedFiles[0];
-        if (isVdbFile(file.name)) {
+        // Check for VDB sequence
+        const vdbFiles = uploadedFiles.filter((file) => isVdbFile(file.name));
+        if (vdbFiles.length > 0) {
             try {
-                const vdbVolume = await createVolumeFromVdbFile(file);
-                addLoadedVolumeModel(file.name, vdbVolume);
+                vdbFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                const firstVdbVolume = await createVolumeFromVdbFile(vdbFiles[0]);
+                
+                if (vdbFiles.length > 1) {
+                    const sequenceKey = `local-${Date.now()}-${Math.random()}`;
+                    storeLocalSequence(sequenceKey, vdbFiles);
+                    addLoadedVolumeModel(vdbFiles[0].name, firstVdbVolume, vdbFiles.length, sequenceKey);
+                } else {
+                    addLoadedVolumeModel(vdbFiles[0].name, firstVdbVolume);
+                }
             } catch (error) {
                 console.error('Failed to parse VDB file:', error);
                 alert('Failed to parse VDB file');
@@ -117,6 +138,7 @@ function App() {
             return;
         }
 
+        const file = uploadedFiles[0];
         const type = getModelType(file.name);
         if (!type) return alert('Unsupported file format');
 
@@ -157,11 +179,20 @@ function App() {
             return;
         }
 
-         // Convert remote .vdb files into a dense volume before adding the model.
+        // Check for remote VDB sequence
         if (isVdbFile(pathname)) {
             try {
                 const vdbVolume = await createVolumeFromVdbUrl(url);
-                addLoadedVolumeModel(modelName, vdbVolume);
+                
+                let totalFrames = 1;
+                let sequenceUrl: string | undefined = undefined;
+                const sequencePattern = detectSequencePattern(url);
+                if (sequencePattern) {
+                    totalFrames = await countSequenceFrames(sequencePattern.baseUrl, sequencePattern.digitCount);
+                    sequenceUrl = url;
+                }
+                
+                addLoadedVolumeModel(modelName, vdbVolume, totalFrames, sequenceUrl);
             } catch (error) {
                 console.error('Failed to load VDB URL:', error);
                 alert('Failed to load VDB from URL');

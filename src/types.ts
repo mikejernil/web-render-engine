@@ -20,6 +20,7 @@ export interface Model {
     volumeDataFormat?: DataFormat;
     position?: [number, number, number];
     useOriginalScale?: boolean;
+    sequenceUrl?: string; // Original URL for VDB sequences (before frame substitution)
 }
 
 export interface SampleModel {
