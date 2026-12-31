@@ -16,7 +16,6 @@ import Viewer from './components/Viewer';
 
 import { INITIAL_VOLUME_SETTINGS } from './utils/clippingBox';
 import {
-    DicomVolumeResult,
     createVolumeFromDicomFiles,
     createVolumeFromDicomUrl,
     isDicomFilePath,
@@ -26,11 +25,15 @@ import {
     createVolumeDataFromNrrdFile,
     createVolumeFromNrrdUrl,
     nrrdFilePathCheck,
-    type NrrdVolumeResult
 } from './utils/nrrdLoader';
+import {
+    createVolumeFromVdbFile,
+    createVolumeFromVdbUrl,
+    isVdbFile,
+} from './utils/vdbLoader';
 
 import { useTheme } from './context/ThemeContext';
-import { Model, ModelType, SampleModel, VolumeSettings } from './types';
+import { DataFormat, Model, ModelType, SampleModel, VolumeDimensions, VolumeSettings } from './types';
 
 // Resolve model type from file extension
 const getModelType = (path: string): ModelType | null => {
@@ -39,7 +42,9 @@ const getModelType = (path: string): ModelType | null => {
     if (lower.endsWith('.fbx')) return 'fbx';
     if (lower.endsWith('.obj')) return 'obj';
     if (lower.endsWith('.glb') || lower.endsWith('.gltf')) return 'glb';
-    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower) || nrrdFilePathCheck(lower)) return 'volume';
+    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower) || nrrdFilePathCheck(lower) || isVdbFile(lower)) {
+        return 'volume';
+    }
     return null;
 };
 
@@ -47,11 +52,12 @@ function App() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [showSamples, setShowSamples] = useState(false);
     const [url, setUrl] = useState('');
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [models, setModels] = useState<Model[]>([]);
     const [selectedModelIndex, setSelectedModelIndex] = useState<number | null>(null);
     const [volumeSettings, setVolumeSettings] = useState<VolumeSettings>(INITIAL_VOLUME_SETTINGS);
-    type VolumeResult = DicomVolumeResult | NrrdVolumeResult;
+
 
     const addModel = (newModel: Model) => {
         const modelWithId = {
@@ -63,20 +69,25 @@ function App() {
         setSelectedModelIndex(updatedModels.length - 1);
     };
 
-    const addNewVolumeModel = (name: string, newVolume: VolumeResult) => {
+    /** Syncs volume settings and appends a parsed DICOM or VDB volume. */
+    const addLoadedVolumeModel = (
+        name: string,
+        volume: { url: string; dimensions: VolumeDimensions; dataFormat: DataFormat },
+    ) => {
         setVolumeSettings((prev) => ({
             ...prev,
-            dimensions: newVolume.dimensions,
-            dataFormat: newVolume.dataFormat,
+            dimensions: volume.dimensions,
+            dataFormat: volume.dataFormat,
         }));
 
         addModel({
-            url: newVolume.url,
+            id: '',
+            url: volume.url,
             name,
             type: 'volume',
-            volumeDimensions: newVolume.dimensions,
-            volumeDataFormat: newVolume.dataFormat,
-        }as Model);
+            volumeDimensions: volume.dimensions,
+            volumeDataFormat: volume.dataFormat,
+        });
     };
 
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -91,7 +102,7 @@ function App() {
                     dicomFiles.length > 1
                         ? `${dicomFiles[0].name} (${dicomFiles.length} slices)`
                         : dicomFiles[0].name;
-                addNewVolumeModel(displayName, dicomVolume);
+                addLoadedVolumeModel(displayName, dicomVolume);
             } catch (error) {
                 console.error('Failed to parse DICOM files:', error);
                 alert('Failed to parse DICOM file(s)');
@@ -108,16 +119,29 @@ function App() {
                 const displayName = nrrdFiles.length > 1
                     ? `${nrrdFiles[0].name} (${nrrdFiles.length} slices)`
                     : nrrdFiles[0].name;
-                addNewVolumeModel(displayName, nrrdVolume);
+                addLoadedVolumeModel(displayName, nrrdVolume);
             } catch (error) {
                 console.error('Failed to load sample NRRD:', error);
                 alert('Failed to load sample NRRD');
             }
             return;
         }
+
         
 
+        // Parse local .vdb files before falling through to generic file loading.
         const file = uploadedFiles[0];
+        if (isVdbFile(file.name)) {
+            try {
+                const vdbVolume = await createVolumeFromVdbFile(file);
+                addLoadedVolumeModel(file.name, vdbVolume);
+            } catch (error) {
+                console.error('Failed to parse VDB file:', error);
+                alert('Failed to parse VDB file');
+            }
+            return;
+        }
+
         const type = getModelType(file.name);
         if (!type) return alert('Unsupported file format');
 
@@ -150,7 +174,7 @@ function App() {
         if (isDicomResource(url) || isDicomResource(pathname)) {
             try {
                 const dicomVolume = await createVolumeFromDicomUrl(url);
-                addNewVolumeModel(modelName, dicomVolume);
+                addLoadedVolumeModel(modelName, dicomVolume);
             } catch (error) {
                 console.error('Failed to load DICOM URL:', error);
                 alert('Failed to load DICOM from URL');
@@ -163,11 +187,23 @@ function App() {
         {
             try{
                 const nrrdVolume = await createVolumeFromNrrdUrl(url);
-                addNewVolumeModel(modelName, nrrdVolume);
+                addLoadedVolumeModel(modelName, nrrdVolume);
             }
             catch (error) {
                 console.error('Failed to load NRRD URL:', error);
                 alert('Failed to load NRRD from URL');
+            }
+            return;
+        }
+
+         // Convert remote .vdb files into a dense volume before adding the model.
+        if (isVdbFile(pathname)) {
+            try {
+                const vdbVolume = await createVolumeFromVdbUrl(url);
+                addLoadedVolumeModel(modelName, vdbVolume);
+            } catch (error) {
+                console.error('Failed to load VDB URL:', error);
+                alert('Failed to load VDB from URL');
             }
             return;
         }
@@ -190,7 +226,7 @@ function App() {
         if (isDicomResource(modelUrl)) {
             try {
                 const dicomVolume = await createVolumeFromDicomUrl(modelUrl);
-                addNewVolumeModel(sample.name, dicomVolume);
+                addLoadedVolumeModel(sample.name, dicomVolume);
             } catch (error) {
                 console.error('Failed to load sample DICOM:', error);
                 alert('Failed to load sample DICOM');
@@ -201,7 +237,7 @@ function App() {
         if (nrrdFilePathCheck(modelUrl)) {
             try {
                 const nrrdVolume = await createVolumeFromNrrdUrl(modelUrl);
-                addNewVolumeModel(sample.name, nrrdVolume);
+                addLoadedVolumeModel(sample.name, nrrdVolume);
             } catch (error) {
                 console.error('Failed to load sample NRRD:', error);
                 alert('Failed to load sample NRRD');
@@ -287,63 +323,66 @@ function App() {
 
                 {isMenuOpen && (
                     <div
-                        className={`p-3 rounded-xl border backdrop-blur-xl flex flex-col gap-3 overflow-y-auto flex-shrink-0 ${panelBg}`}
-                        style={{ maxHeight: 'calc(100vh - 180px)' }}
+                        className={`p-3 rounded-xl border backdrop-blur-xl flex flex-col gap-2 flex-shrink-0 ${panelBg}`}
+                        style={{ maxHeight: 'calc(100vh - 240px)' }}
                     >
-                        <input
-                            className={`px-3.5 py-2 w-full rounded-lg border border-solid outline-none ${inputStyle}`}
-                            placeholder="Place Url..."
-                            value={url}
-                            onChange={(e) => setUrl(e.target.value)}
-                        />
-
                         <div className="flex gap-2 w-full">
                             <div
-                                className={`h-10 px-4 gap-2 flex items-center justify-center rounded-lg cursor-pointer select-none transition ${buttonBg}`}
-                                onClick={handleLoadUrl}
-                            >
-                                <CloudUploadOutlined />
-                                <span>Load</span>
-                            </div>
-                            <div
-                                className={`flex-1 h-10 p-2 gap-2 flex items-center justify-center rounded-lg cursor-pointer select-none transition ${buttonBg}`}
+                                className={`flex-1 h-10 gap-2 flex items-center justify-center rounded-lg cursor-pointer select-none transition ${buttonBg}`}
                                 onClick={() => setShowSamples(!showSamples)}
                             >
                                 <UploadOutlined />
-                                <span>{showSamples ? 'Hide Samples' : 'Sample Files'}</span>
+                                <span>Sample Files</span>
+                            </div>
+                            <div
+                                className={`flex-1 h-10 gap-2 flex items-center justify-center rounded-lg cursor-pointer select-none transition ${buttonBg}`}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <span>Browse...</span>
                             </div>
                         </div>
 
 
-                        {showSamples && (
-                            <SampleSelector theme={theme} onSelectSample={handleSelectSample} />
-                        )}
+                        <div className={`py-1 text-center text-sm ${theme === 'dark' ? 'text-white/60' : 'text-black/60'}`}>
+                            {models.length > 0 ? `${models.length} files selected.` : 'No files selected'}
+                        </div>
 
-                        <div className="flex items-center justify-center">
-                            <div
-                                className={`flex-grow h-[1px] mr-2 ${
-                                    theme === 'light' ? 'bg-black/40' : 'bg-white/40'
-                                }`}
-                            />
-                            <span className="text-sm">or</span>
-                            <div
-                                className={`flex-grow h-[1px] ml-2 ${
-                                    theme === 'light' ? 'bg-black/40' : 'bg-white/40'
-                                }`}
-                            />
+                        <div className="overflow-y-auto min-h-0">
+                            {showSamples && (
+                                <SampleSelector theme={theme} onSelectSample={handleSelectSample} />
+                            )}
                         </div>
 
                         <input
-                            className={`w-full block text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:cursor-pointer ${
+                            ref={fileInputRef}
+                            className={`w-full block text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:cursor-pointer hidden ${
                                 theme === 'dark'
                                     ? 'file:bg-white/25 file:text-white text-white/75'
                                     : 'file:bg-black/25 file:text-black/80 text-black/75'
                             }`}
                             type="file"
                             multiple
-                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom,.nrrd"
+                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom,.nrrd,.vdb"
                             onChange={handleFileUpload}
                         />
+
+                        <div className="flex gap-2 w-full items-center flex-shrink-0 -mt-2">
+                            <input
+                                className={`px-3.5 py-2 rounded-lg border border-solid outline-none ${inputStyle}`}
+                                placeholder="Place Url..."
+                                value={url}
+                                onChange={(e) => setUrl(e.target.value)}
+                                onKeyPress={(e) => e.key === 'Enter' && handleLoadUrl()}
+                                style={{ minWidth: '0' }}
+                            />
+                            <div
+                                className={`w-10 h-10 flex items-center justify-center rounded-lg cursor-pointer select-none transition flex-shrink-0 ${buttonBg}`}
+                                onClick={handleLoadUrl}
+                                title="Load URL"
+                            >
+                                <CloudUploadOutlined />
+                            </div>
+                        </div>
                     </div>
                 )}
 

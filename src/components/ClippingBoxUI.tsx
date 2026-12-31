@@ -9,6 +9,7 @@ import {
 
 import { ClippingBoxFaces, ColorMapPreset, VolumeSettings, isValidDataFormat } from '../types';
 import { INITIAL_CLIPPING_BOX_FACES } from '../utils/clippingBox';
+import VolumeTimeline from './VolumeTimeline';
 import { DEFAULT_ISO_VALUE, RENDER_FX } from './VolumetricRenderer';
 
 
@@ -216,10 +217,19 @@ const ClippingBoxUI: React.FC<ClippingBoxUIProps> = ({ settings, setSettings, th
                                         isoValue: Number(e.target.value),
                                     }))
                                 }
-                                className="volume-slider"
+                             className="volume-slider"
                             />
                         </div>
                     </div>
+
+                    <div className="h-[1px] bg-current opacity-15" />
+
+                    {/* Volume Timeline */}
+                    <VolumeTimeline
+                        settings={settings}
+                        setSettings={setSettings}
+                        theme={theme}
+                    />
 
                     <div className="h-[1px] bg-current opacity-15" />
 

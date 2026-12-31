@@ -47,6 +47,14 @@ export interface ClippingBoxFaces {
     zPlusFrontFace: number;
 }
 
+/** Timeline playback state for volume sequences. */
+export interface VolumeTimelineSettings {
+    currentFrame: number;
+    totalFrames: number;
+    isPlaying: boolean;
+    loop: boolean;
+}
+
 /** Volume rendering and clipping state. */
 export interface VolumeSettings {
     faces: ClippingBoxFaces;
@@ -59,6 +67,7 @@ export interface VolumeSettings {
     densityThreshold: number;
     opacity: number;
     colorMap: ColorMapPreset;
+    timeline: VolumeTimelineSettings;
 }
 
 /** What every render effect gets to draw with. */
