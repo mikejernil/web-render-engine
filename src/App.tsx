@@ -22,6 +22,11 @@ import {
     isDicomResource,
 } from './utils/dicomLoader';
 import {
+    createVolumeDataFromNrrdFile,
+    createVolumeFromNrrdUrl,
+    nrrdFilePathCheck,
+} from './utils/nrrdLoader';
+import {
     createVolumeFromVdbFile,
     createVolumeFromVdbUrl,
     isVdbFile,
@@ -37,7 +42,7 @@ const getModelType = (path: string): ModelType | null => {
     if (lower.endsWith('.fbx')) return 'fbx';
     if (lower.endsWith('.obj')) return 'obj';
     if (lower.endsWith('.glb') || lower.endsWith('.gltf')) return 'glb';
-    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower) || isVdbFile(lower)) {
+    if (lower.endsWith('.raw') || lower.endsWith('.vol') || isDicomResource(lower) || nrrdFilePathCheck(lower) || isVdbFile(lower)) {
         return 'volume';
     }
     return null;
@@ -52,6 +57,7 @@ function App() {
     const [models, setModels] = useState<Model[]>([]);
     const [selectedModelIndex, setSelectedModelIndex] = useState<number | null>(null);
     const [volumeSettings, setVolumeSettings] = useState<VolumeSettings>(INITIAL_VOLUME_SETTINGS);
+
 
     const addModel = (newModel: Model) => {
         const modelWithId = {
@@ -103,6 +109,25 @@ function App() {
             }
             return;
         }
+
+        // FOR NRRD
+        const nrrdFiles = uploadedFiles.filter((file) => nrrdFilePathCheck(file.name));
+        if (nrrdFiles.length >0)
+        {
+            try {
+                const nrrdVolume = await createVolumeDataFromNrrdFile(nrrdFiles[0]);
+                const displayName = nrrdFiles.length > 1
+                    ? `${nrrdFiles[0].name} (${nrrdFiles.length} slices)`
+                    : nrrdFiles[0].name;
+                addLoadedVolumeModel(displayName, nrrdVolume);
+            } catch (error) {
+                console.error('Failed to load sample NRRD:', error);
+                alert('Failed to load sample NRRD');
+            }
+            return;
+        }
+
+        
 
         // Parse local .vdb files before falling through to generic file loading.
         const file = uploadedFiles[0];
@@ -157,6 +182,20 @@ function App() {
             return;
         }
 
+        // for NRRD:
+        if (nrrdFilePathCheck(url) || nrrdFilePathCheck(pathname))
+        {
+            try{
+                const nrrdVolume = await createVolumeFromNrrdUrl(url);
+                addLoadedVolumeModel(modelName, nrrdVolume);
+            }
+            catch (error) {
+                console.error('Failed to load NRRD URL:', error);
+                alert('Failed to load NRRD from URL');
+            }
+            return;
+        }
+
          // Convert remote .vdb files into a dense volume before adding the model.
         if (isVdbFile(pathname)) {
             try {
@@ -191,6 +230,17 @@ function App() {
             } catch (error) {
                 console.error('Failed to load sample DICOM:', error);
                 alert('Failed to load sample DICOM');
+            }
+            return;
+        }
+
+        if (nrrdFilePathCheck(modelUrl)) {
+            try {
+                const nrrdVolume = await createVolumeFromNrrdUrl(modelUrl);
+                addLoadedVolumeModel(sample.name, nrrdVolume);
+            } catch (error) {
+                console.error('Failed to load sample NRRD:', error);
+                alert('Failed to load sample NRRD');
             }
             return;
         }
@@ -292,6 +342,7 @@ function App() {
                             </div>
                         </div>
 
+
                         <div className={`py-1 text-center text-sm ${theme === 'dark' ? 'text-white/60' : 'text-black/60'}`}>
                             {models.length > 0 ? `${models.length} files selected.` : 'No files selected'}
                         </div>
@@ -311,7 +362,7 @@ function App() {
                             }`}
                             type="file"
                             multiple
-                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom,.vdb"
+                            accept=".splat,.fbx,.obj,.glb,.gltf,.raw,.vol,.dcm,.dicom,.nrrd,.vdb"
                             onChange={handleFileUpload}
                         />
 
