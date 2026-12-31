@@ -132,8 +132,16 @@ export const SAMPLE_MODELS: SampleModel[] = [
         id: 'vol-nrrd1',
         name: 'NRRD Sample',
         type: 'volume',
-        createUrl: () => "/models/1Exportedvolume.nrrd",
+        url: `${REMOTE_VOLUME_BASE_URL}/${"1_Exported_volume.nrrd"}`,
         thumbnail: '/Images/NRRD_SampleIcon.webp',                 
+        volumeDataFormat: 'uint8',
+    },
+    {
+        id: 'vol-nrrd2',
+        name: 'NRRD Ear',
+        type: 'volume',
+        url: `${REMOTE_VOLUME_BASE_URL}/${"1UnnamedSeries.nrrd"}`,
+        thumbnail: '/Images/NRRD_SampleEarIcon.webp',                
         volumeDataFormat: 'uint8',
     },
     {
