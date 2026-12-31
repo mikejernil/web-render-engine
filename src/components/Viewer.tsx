@@ -15,11 +15,13 @@ import {
     useGLTF,
 } from '@react-three/drei';
 import { Canvas, useLoader } from '@react-three/fiber';
+import { XR, XROrigin, type XRStore } from '@react-three/xr';
 
 import { useTheme } from '../context/ThemeContext';
 import { Model, VolumeSettings } from '../types';
 import Skybox from './Skybox';
 import VolumetricRenderer from './VolumetricRenderer';
+import { XrMode } from './XrModeToggle';
 
 interface ViewerProps {
     models: Model[];
@@ -27,6 +29,8 @@ interface ViewerProps {
     volumeSettings: VolumeSettings;
     selectedModelIndex: number | null;
     onSelectModel: (index: number | null) => void;
+    xrStore: XRStore;
+    xrMode: XrMode;
 }
 
 const Viewer: React.FC<ViewerProps> = ({
@@ -35,9 +39,13 @@ const Viewer: React.FC<ViewerProps> = ({
     volumeSettings,
     selectedModelIndex,
     onSelectModel,
+    xrStore,
+    xrMode,
 }) => {
     const { theme } = useTheme();
     const [downloadText, setDownloadText] = useState<string | null>(null);
+    const isInXr = xrMode !== '3d';
+    const isArMode = xrMode === 'ar';
 
     return (
         <div className="w-screen h-screen">
@@ -49,40 +57,47 @@ const Viewer: React.FC<ViewerProps> = ({
 
             <Canvas
                 ref={canvasRef}
-                gl={{ preserveDrawingBuffer: true }}
+                gl={{ preserveDrawingBuffer: true, alpha: true }}
                 camera={{ position: [5, 5, 5] }}
                 onPointerMissed={() => onSelectModel(null)}
             >
-                <Skybox type="HDRI" />
-                <ambientLight intensity={0.5} />
-                <directionalLight position={[2, 2, 2]} intensity={1} />
-                <Grid
-                    position={[0, -0.01, 0]}
-                    args={[10.5, 10.5]}
-                    cellColor={theme === 'light' ? 'black' : 'white'}
-                    sectionColor={theme === 'light' ? 'black' : 'white'}
-                    fadeDistance={20}
-                    fadeStrength={1}
-                    infiniteGrid
-                />
-                <OrbitControls makeDefault />
-                <GizmoHelper alignment="bottom-right" margin={[60, 60]}>
-                    <GizmoViewport
-                        axisColors={['#f43f5e', '#10b981', '#0ea5e9']}
-                        labelColor="white"
-                    />
-                </GizmoHelper>
+                <XR store={xrStore}>
+                    <XROrigin position={[0, 0, 3]} />
+                    {!isArMode && <Skybox type="HDRI" />}
+                    <ambientLight intensity={0.5} />
+                    <directionalLight position={[2, 2, 2]} intensity={1} />
+                    {!isArMode && (
+                        <Grid
+                            position={[0, -0.01, 0]}
+                            args={[10.5, 10.5]}
+                            cellColor={theme === 'light' ? 'black' : 'white'}
+                            sectionColor={theme === 'light' ? 'black' : 'white'}
+                            fadeDistance={20}
+                            fadeStrength={1}
+                            infiniteGrid
+                        />
+                    )}
+                    <OrbitControls makeDefault enabled={!isInXr} />
+                    {!isInXr && (
+                        <GizmoHelper alignment="bottom-right" margin={[60, 60]}>
+                            <GizmoViewport
+                                axisColors={['#f43f5e', '#10b981', '#0ea5e9']}
+                                labelColor="white"
+                            />
+                        </GizmoHelper>
+                    )}
 
-                {models.map((model, index) => (
-                    <Models
-                        key={model.id}
-                        model={model}
-                        volumeSettings={volumeSettings}
-                        isSelected={selectedModelIndex === index}
-                        onSelect={() => onSelectModel(index)}
-                        onProgress={setDownloadText}
-                    />
-                ))}
+                    {models.map((model, index) => (
+                        <Models
+                            key={model.id}
+                            model={model}
+                            volumeSettings={volumeSettings}
+                            isSelected={selectedModelIndex === index}
+                            onSelect={() => onSelectModel(index)}
+                            onProgress={setDownloadText}
+                        />
+                    ))}
+                </XR>
             </Canvas>
         </div>
     );
